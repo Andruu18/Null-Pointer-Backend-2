@@ -1,16 +1,15 @@
-import app from "./app";
-import { connectDB } from "./Config/connectDB"; // igual que tu archivo real
+import express from 'express';
 
-const port = Number(process.env.PORT) || 3001;
+const app = express();
 
-async function startServer() {
-  await connectDB();
-  app.listen(port, () => {
-    console.log(`Server corriendo en el puerto ${port}`);
-  });
-}
+app.use(express.json());
 
-startServer().catch((error) => {
-  console.error("No se pudo iniciar el servidor", error);
-  process.exit(1);
+app.get('/', (req, res) => {
+  res.send('Hola mundo');
+});
+
+const PORT = 3000;
+
+app.listen(PORT, () => {
+  console.log(`Server corriendo en http://localhost:${PORT}`);
 });
