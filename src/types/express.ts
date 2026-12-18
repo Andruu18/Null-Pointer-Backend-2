@@ -5,9 +5,11 @@ declare global {
     interface Request {
       user?: {
         id: string;
-        email: string;
-        role: USER_ROLE;
+        email?: string;
+        role?: USER_ROLE;
       };
+      membership?: { role: USER_ROLE; isAdmin: boolean };
+      personId?: string;
     }
   }
 }
