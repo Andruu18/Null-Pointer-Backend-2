@@ -3,7 +3,7 @@ import { isValidObjectId } from "mongoose";
 import { CONSENT_CATEGORY } from "../Models/Consent.Model";
 import { USER_ROLE } from "../Models/User.Model";
 import { consentServices } from "../Services/Consent.Service";
-import { membershipServices } from "../Services/membership.Service";
+import { membershipServices } from "../Services/Membership.Service";
 
 type AuthorizeOptions = {
   roles?: USER_ROLE[]; // roles del grupo habilitados para esta operación

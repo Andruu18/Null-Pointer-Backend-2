@@ -2,7 +2,7 @@ import { isValidObjectId, Types } from "mongoose";
 import { CONSENT_CATEGORY } from "../Models/Consent.Model";
 import { consentLogServices } from "../Services/ConsentLog.Service";
 import { consentServices } from "../Services/Consent.Service";
-import { membershipServices } from "../Services/membership.Service";
+import { membershipServices } from "../Services/Membership.Service";
 
 type PersonRef = { _id: Types.ObjectId; name: string; lastname: string };
 

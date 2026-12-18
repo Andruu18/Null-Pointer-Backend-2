@@ -2,7 +2,7 @@ import { isValidObjectId, Types } from "mongoose";
 import { MEMBERSHIP_STATUS } from "../Models/Membership.Model";
 import { USER_ROLE } from "../Models/User.Model";
 import { groupServices } from "../Services/Group.Service";
-import { membershipServices } from "../Services/membership.Service";
+import { membershipServices } from "../Services/Membership.Service";
 import { userServices } from "../Services/User.Service";
 
 type GroupCreator = {

@@ -1,7 +1,7 @@
 import { isValidObjectId, Types } from "mongoose";
 import { MEMBERSHIP_STATUS } from "../Models/Membership.Model";
 import { USER_ROLE } from "../Models/User.Model";
-import { membershipServices } from "../Services/membership.Service";
+import { membershipServices } from "../Services/Membership.Service";
 import { consentUseCases } from "./Consent.UseCase";
 
 type PopulatedUser = { _id: Types.ObjectId; name: string; lastname: string };

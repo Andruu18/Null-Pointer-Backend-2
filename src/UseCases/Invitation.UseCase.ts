@@ -5,7 +5,7 @@ import { MEMBERSHIP_STATUS } from "../Models/Membership.Model";
 import { USER_ROLE } from "../Models/User.Model";
 import { groupServices } from "../Services/Group.Service";
 import { invitationServices } from "../Services/Invitation.Service";
-import { membershipServices } from "../Services/membership.Service";
+import { membershipServices } from "../Services/Membership.Service";
 
 const INVITATION_TTL_MS = 48 * 60 * 60 * 1000; // 48 horas
 
