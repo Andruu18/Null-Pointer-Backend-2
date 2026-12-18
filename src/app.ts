@@ -1,6 +1,7 @@
 import cors from "cors";
 import express, { NextFunction, Request, Response } from "express";
 import { connectDB } from "./Config/connectDB"; // igual que el nombre real del archivo
+import { scamRouter } from "./Routes/Scam.Route";
 import { userRouter } from "./Routes/User.Route";
 
 const app = express();
@@ -44,5 +45,6 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/", userRouter);
+app.use("/scams", scamRouter);
 
 export default app;
