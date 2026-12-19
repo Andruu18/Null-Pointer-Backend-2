@@ -19,7 +19,6 @@ const getBetween = async (userId: string, from: Date, to: Date) => {
   const occurrences = activities.flatMap((activity) => {
     const step = STEPS[activity.recurrence];
     const start = activity.date.getTime();
-    // Fechas originales: las de la serie y las que tienen cambios
     const times = new Set(activity.exceptions.map((e) => e.originalDate.getTime()));
 
     if (step === 0) {
@@ -60,6 +59,19 @@ const activityUseCases = {
       userId: new Types.ObjectId(userId),
       exceptions: [],
     });
+  },
+  updateOccurrence: async (
+    userId: string,
+    id: string,
+    change: {
+      originalDate: Date;
+      title?: string;
+      date?: Date;
+      place?: string;
+      cancelled?: boolean;
+    },
+  ) => {
+    return await activityServices.updateOccurrence(id, userId, change);
   },
   getDay: async (userId: string) => {
     const today = startOfToday();
