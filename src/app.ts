@@ -1,12 +1,10 @@
 import cors from "cors";
 import express, { NextFunction, Request, Response } from "express";
-import { connectDB } from "./Config/connectDB"; // igual que el nombre real del archivo
+import { connectDB } from "./Config/connectDB"; 
 import { userRouter } from "./Routes/User.Route";
 import { activityRouter } from "./Routes/Activity.Route";
 
 const app = express();
-
-// Necesario en Vercel para que el límite de intentos de login vea la IP real
 app.set("trust proxy", 1);
 
 const localFrontendUrl = "http://localhost:5173";
@@ -28,9 +26,6 @@ app.use(
     },
   }),
 );
-
-// En Vercel una instancia puede atender varias solicitudes. connectDB reutiliza
-// la misma conexión y evita abrir una conexión nueva en cada invocación.
 app.use(async (_req: Request, res: Response, next: NextFunction) => {
   try {
     await connectDB();
