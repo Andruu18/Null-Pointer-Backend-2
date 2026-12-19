@@ -1,5 +1,6 @@
 import { RECURRENCE } from "../Models/Activity.Model";
 import { activityServices } from "../Services/Activity.Service";
+import { Types } from "mongoose";
 
 const DAY = 24 * 60 * 60 * 1000;
 const ARG_OFFSET = 3 * 60 * 60 * 1000;
@@ -49,6 +50,17 @@ const getBetween = async (userId: string, from: Date, to: Date) => {
 };
 
 const activityUseCases = {
+  create: async (
+    userId: string,
+    data: { title: string; date: Date; place?: string; recurrence?: RECURRENCE },
+  ) => {
+    return await activityServices.create({
+      ...data,
+      recurrence: data.recurrence ?? RECURRENCE.NONE,
+      userId: new Types.ObjectId(userId),
+      exceptions: [],
+    });
+  },
   getDay: async (userId: string) => {
     const today = startOfToday();
     return await getBetween(userId, today, new Date(today.getTime() + DAY));

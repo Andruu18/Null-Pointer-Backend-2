@@ -4,6 +4,7 @@ import { verifyToken } from "../Middleware/jwt";
 
 const activityRouter = Router();
 
+activityRouter.post("/", verifyToken, activityControllers.create);
 activityRouter.get("/day", verifyToken, activityControllers.getDay);
 activityRouter.get("/upcoming", verifyToken, activityControllers.getUpcoming);
 
