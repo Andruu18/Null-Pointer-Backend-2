@@ -51,6 +51,9 @@ const consentServices = {
   revokeMany: async (ids: Types.ObjectId[]) => {
     await ConsentModel.updateMany({ _id: { $in: ids } }, { granted: false });
   },
+    deleteByGroup: async (group: string) => {
+    await ConsentModel.deleteMany({ group });
+  },
 };
 
 export { consentServices };

@@ -30,7 +30,7 @@ const invitationServices = {
       { new: true },
     );
   },
-  // Si falla la creación de la membresía, el código vuelve a quedar disponible
+
   release: async (code: string) => {
     await InvitationModel.updateOne(
       { code },
@@ -39,6 +39,9 @@ const invitationServices = {
         $unset: { usedBy: "", usedAt: "" },
       },
     );
+  },
+  deleteByGroup: async (group: string) => {
+    await InvitationModel.deleteMany({ group });
   },
 };
 
