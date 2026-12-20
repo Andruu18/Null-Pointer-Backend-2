@@ -9,10 +9,12 @@ enum MEMBERSHIP_STATUS {
 interface Membership {
   group: Types.ObjectId;
   user: Types.ObjectId;
-  role: USER_ROLE; // rol de la persona DENTRO de este grupo
+  role: USER_ROLE; 
   isAdmin: boolean;
   status: MEMBERSHIP_STATUS;
+  updatedBy?: Types.ObjectId;
   createdAt?: Date;
+  updatedAt?: Date;
 }
 
 const membershipSchema = new Schema<Membership>(
@@ -26,6 +28,7 @@ const membershipSchema = new Schema<Membership>(
       enum: Object.values(MEMBERSHIP_STATUS),
       default: MEMBERSHIP_STATUS.ACTIVE,
     },
+    updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true },
 );
