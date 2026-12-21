@@ -16,18 +16,18 @@ const invitationServices = {
     return await InvitationModel.find({ group }).sort({ createdAt: -1 }).limit(50);
   },
 
-  claim: async (code: string, userId: string) => {
+    claim: async (code: string, userId: string) => {
     return await InvitationModel.findOneAndUpdate(
       { code, status: INVITATION_STATUS.PENDING, expiresAt: { $gt: new Date() } },
       { status: INVITATION_STATUS.ACCEPTED, usedBy: userId, usedAt: new Date() },
-      { new: true },
+      { returnDocument: "after" },
     );
   },
   reject: async (code: string, userId: string) => {
     return await InvitationModel.findOneAndUpdate(
       { code, status: INVITATION_STATUS.PENDING, expiresAt: { $gt: new Date() } },
       { status: INVITATION_STATUS.REJECTED, usedBy: userId, usedAt: new Date() },
-      { new: true },
+      { returnDocument: "after" },
     );
   },
 

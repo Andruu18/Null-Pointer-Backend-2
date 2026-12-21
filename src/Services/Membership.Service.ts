@@ -24,8 +24,8 @@ const membershipServices = {
     user: string,
     fields: Partial<Pick<Membership, "role" | "isAdmin" | "status" | "updatedBy">>,
   ) => {
-    return await MembershipModel.findOneAndUpdate({ group, user }, fields, {
-      new: true,
+        return await MembershipModel.findOneAndUpdate({ group, user }, fields, {
+      returnDocument: "after",
       runValidators: true,
     });
   },
