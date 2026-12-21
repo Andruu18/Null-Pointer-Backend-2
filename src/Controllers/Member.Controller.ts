@@ -39,6 +39,12 @@ const memberControllers = {
       res.status(200).json({ message: "Integrante actualizado", member });
     } catch (error) {
       if (error instanceof Error) {
+        if (error.message === "CANNOT-DEMOTE-CREATOR") {
+          return res.status(403).json({
+            message:
+              "No se le puede quitar el administrador a quien creó el grupo",
+          });
+        }
         if (error.message === "MEMBER-NOT-FOUND") {
           return res.status(404).json({
             message: "Integrante no encontrado en el grupo",

@@ -29,7 +29,6 @@ const memberUseCases = {
     });
   },
 
-  // Adultos mayores del grupo: son las "personas objetivo" del selector
   listPeople: async (groupId: string) => {
     const memberships = await membershipServices.listActiveByRole(
       groupId,
@@ -43,16 +42,31 @@ const memberUseCases = {
     });
   },
 
-
-  update: async (groupId: string, targetUserId: string, isAdmin: boolean, actor: Actor) => {
+  update: async (
+    groupId: string,
+    targetUserId: string,
+    isAdmin: boolean,
+    actor: Actor,
+  ) => {
     if (!isValidObjectId(targetUserId)) throw new Error("MEMBER-NOT-FOUND");
 
     const target = await membershipServices.findActive(groupId, targetUserId);
     if (!target) throw new Error("MEMBER-NOT-FOUND");
 
-
     if (!isAdmin && target.isAdmin) {
-      const others = await membershipServices.countActiveAdmins(groupId, targetUserId);
+
+      if (targetUserId !== actor.id) {
+        const group = await groupServices.findById(groupId);
+        if (group?.createdBy.toString() === targetUserId) {
+          throw new Error("CANNOT-DEMOTE-CREATOR");
+        }
+      }
+
+
+      const others = await membershipServices.countActiveAdmins(
+        groupId,
+        targetUserId,
+      );
       if (others === 0) throw new Error("LAST-ADMIN");
     }
 
@@ -89,7 +103,10 @@ const memberUseCases = {
     }
 
     if (target.isAdmin) {
-      const others = await membershipServices.countActiveAdmins(groupId, targetUserId);
+      const others = await membershipServices.countActiveAdmins(
+        groupId,
+        targetUserId,
+      );
       if (others === 0) throw new Error("LAST-ADMIN");
     }
 
@@ -98,7 +115,6 @@ const memberUseCases = {
       isAdmin: false,
       updatedBy: new Types.ObjectId(actor.id),
     });
-
 
     await consentUseCases.revokeAllInvolving(groupId, targetUserId, actor.id);
 
