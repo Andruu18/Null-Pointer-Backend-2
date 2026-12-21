@@ -12,7 +12,7 @@ import {
 import {
   validateConsentBody,
   validateGroupBody,
-  validateInvitationBody,
+  validateHistoryQuery,
   validateMemberUpdateBody,
 } from "../Middleware/Group.Middleware";
 import { validator } from "../Middleware/validator.middleware";
@@ -21,7 +21,7 @@ import { USER_ROLE } from "../Models/User.Model";
 const groupRouter = Router();
 const ALL_ROLES = Object.values(USER_ROLE);
 
-// Grupos
+
 groupRouter.post("/", verifyToken, validateGroupBody, validator, groupControllers.create);
 groupRouter.get("/", verifyToken, groupControllers.listMine);
 groupRouter.patch(
@@ -33,7 +33,19 @@ groupRouter.patch(
   groupControllers.rename,
 );
 
-// Integrantes y roles
+groupRouter.delete("/:groupId", verifyToken, authorizeMember, groupControllers.remove);
+
+
+groupRouter.get(
+  "/:groupId/history",
+  verifyToken,
+  authorizeAdmin,
+  validateHistoryQuery,
+  validator,
+  groupControllers.history,
+);
+
+
 groupRouter.get("/:groupId/members", verifyToken, authorizeMember, memberControllers.list);
 groupRouter.patch(
   "/:groupId/members/:userId",
@@ -51,13 +63,11 @@ groupRouter.delete(
 );
 groupRouter.get("/:groupId/people", verifyToken, authorizeMember, memberControllers.listPeople);
 
-// Invitaciones (las crea y consulta el administrador)
+
 groupRouter.post(
   "/:groupId/invitations",
   verifyToken,
   authorizeAdmin,
-  validateInvitationBody,
-  validator,
   invitationControllers.create,
 );
 groupRouter.get(
@@ -67,7 +77,7 @@ groupRouter.get(
   invitationControllers.list,
 );
 
-// Persona objetivo: acceso y consentimiento
+
 groupRouter.get(
   "/:groupId/people/:personId/access/:category",
   verifyToken,

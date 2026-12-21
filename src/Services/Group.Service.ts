@@ -10,10 +10,10 @@ const groupServices = {
   findById: async (id: string) => {
     return await GroupModel.findById(id);
   },
-  updateName: async (id: string, name: string) => {
+  updateName: async (id: string, name: string, updatedBy: string) => {
     return await GroupModel.findByIdAndUpdate(
       id,
-      { name },
+      { name, updatedBy },
       { new: true, runValidators: true },
     );
   },

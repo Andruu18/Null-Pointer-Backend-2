@@ -1,5 +1,4 @@
 import { model, Schema, Types } from "mongoose";
-import { USER_ROLE } from "./User.Model";
 
 enum INVITATION_STATUS {
   PENDING = "PENDING",
@@ -7,10 +6,10 @@ enum INVITATION_STATUS {
   REJECTED = "REJECTED",
 }
 
+// No lleva rol: cada persona entra al grupo con el rol de su cuenta
 interface Invitation {
   group: Types.ObjectId;
   code: string;
-  role: USER_ROLE; // rol con el que entra al grupo
   createdBy: Types.ObjectId;
   expiresAt: Date;
   status: INVITATION_STATUS;
@@ -23,7 +22,6 @@ const invitationSchema = new Schema<Invitation>(
   {
     group: { type: Schema.Types.ObjectId, ref: "Group", required: true },
     code: { type: String, required: true, unique: true, uppercase: true, trim: true },
-    role: { type: String, enum: Object.values(USER_ROLE), required: true },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     expiresAt: { type: Date, required: true },
     status: {

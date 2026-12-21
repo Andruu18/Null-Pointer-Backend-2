@@ -10,7 +10,7 @@ const fullName = (person: PersonRef | null) =>
   person ? `${person.name} ${person.lastname}` : "Integrante eliminado";
 
 const consentUseCases = {
-  // La persona ve todos sus permisos; un integrante ve solo los que recibió
+
   list: async (groupId: string, personId: string, actorId: string) => {
     const rows = await consentServices.listByPerson(
       groupId,
@@ -55,7 +55,7 @@ const consentUseCases = {
       granted,
     );
 
-    // Se audita solo cuando el estado realmente cambia
+
     if (previous !== granted) {
       await consentLogServices.create({
         group: new Types.ObjectId(groupId),
@@ -84,7 +84,7 @@ const consentUseCases = {
     }));
   },
 
-  // Al quitar a alguien del grupo se revocan sus permisos, dados y recibidos
+
   revokeAllInvolving: async (groupId: string, userId: string, actorId: string) => {
     const granted = await consentServices.listGrantedInvolving(groupId, userId);
     if (granted.length === 0) return;

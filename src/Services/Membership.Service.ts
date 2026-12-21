@@ -22,14 +22,14 @@ const membershipServices = {
   update: async (
     group: string,
     user: string,
-    fields: Partial<Pick<Membership, "role" | "isAdmin" | "status">>,
+    fields: Partial<Pick<Membership, "role" | "isAdmin" | "status" | "updatedBy">>,
   ) => {
     return await MembershipModel.findOneAndUpdate({ group, user }, fields, {
       new: true,
       runValidators: true,
     });
   },
-  // Administradores activos, sin contar a un usuario (para la regla del último admin)
+
   countActiveAdmins: async (group: string, excludeUser?: string) => {
     return await MembershipModel.countDocuments({
       group,
@@ -52,7 +52,7 @@ const membershipServices = {
       .populate("user", "name lastname")
       .sort({ createdAt: 1 });
   },
-  // Grupos de una persona, con los datos de quien creó cada uno
+  
   listActiveByUser: async (user: string) => {
     return await MembershipModel.find({
       user,
@@ -63,6 +63,9 @@ const membershipServices = {
         populate: { path: "createdBy", select: "name lastname" },
       })
       .sort({ createdAt: -1 });
+  },
+  deleteByGroup: async (group: string) => {
+    await MembershipModel.deleteMany({ group });
   },
 };
 

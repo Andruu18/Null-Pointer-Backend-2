@@ -1,15 +1,17 @@
 import { randomInt } from "crypto";
 import { Types } from "mongoose";
+import { GROUP_ACTION } from "../Models/GroupLog";
 import { Invitation, INVITATION_STATUS } from "../Models/Invitation.Model";
 import { MEMBERSHIP_STATUS } from "../Models/Membership.Model";
-import { USER_ROLE } from "../Models/User.Model";
 import { groupServices } from "../Services/Group.Service";
 import { invitationServices } from "../Services/Invitation.Service";
 import { membershipServices } from "../Services/Membership.Service";
+import { userServices } from "../Services/User.Service";
+import { Actor, groupLogUseCases } from "./GroupLog.UseCase";
 
-const INVITATION_TTL_MS = 48 * 60 * 60 * 1000; // 48 horas
+const INVITATION_TTL_MS = 48 * 60 * 60 * 1000;
 
-// Sin 0/O ni 1/I/L para que sea fácil de leer y de dictar
+
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const generateCode = () =>
   Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
@@ -32,26 +34,29 @@ const effectiveStatus = (invitation: Invitation) =>
     : invitation.status;
 
 const invitationUseCases = {
-  create: async (groupId: string, role: USER_ROLE, actorId: string) => {
+
+  create: async (groupId: string, actor: Actor) => {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const invitation = await invitationServices.create({
           group: new Types.ObjectId(groupId),
           code: generateCode(),
-          role,
-          createdBy: new Types.ObjectId(actorId),
+          createdBy: new Types.ObjectId(actor.id),
           expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
           status: INVITATION_STATUS.PENDING,
         });
+
+
+        await groupLogUseCases.record(groupId, GROUP_ACTION.INVITATION_CREATED, actor);
+
         return {
           _id: invitation._id,
           code: invitation.code,
-          role: invitation.role,
           expiresAt: invitation.expiresAt,
           status: invitation.status,
         };
       } catch (error) {
-        // 11000 = código repetido: se genera otro
+
         if ((error as { code?: number }).code !== 11000) throw error;
       }
     }
@@ -63,14 +68,13 @@ const invitationUseCases = {
     return invitations.map((i) => ({
       _id: i._id,
       code: i.code,
-      role: i.role,
       status: effectiveStatus(i),
       expiresAt: i.expiresAt,
       createdAt: i.createdAt,
     }));
   },
 
-  // Lo que ve la persona invitada antes de decidir
+
   preview: async (code: string) => {
     const invitation = await invitationServices.findByCodeDetailed(normalizeCode(code));
     if (!invitation) throw new Error("INVITATION-NOT-FOUND");
@@ -83,7 +87,6 @@ const invitationUseCases = {
     return {
       code: invitation.code,
       groupName: group.name,
-      role: invitation.role,
       invitedBy: creator ? `${creator.name} ${creator.lastname}` : "",
       expiresAt: invitation.expiresAt,
     };
@@ -95,9 +98,13 @@ const invitationUseCases = {
     if (!invitation) throw new Error("INVITATION-NOT-FOUND");
     assertUsable(invitation);
 
+
+    const user = await userServices.findById(userId);
+    if (!user) throw new Error("USER-NOT-FOUND");
+
     const groupId = invitation.group.toString();
 
-    // Se verifica antes de "gastar" el código
+
     const existing = await membershipServices.findOne(groupId, userId);
     if (existing?.status === MEMBERSHIP_STATUS.ACTIVE) {
       throw new Error("ALREADY-MEMBER");
@@ -108,17 +115,18 @@ const invitationUseCases = {
 
     try {
       if (existing) {
-        // Había sido removido: vuelve con el rol de la invitación y sin ser admin
+    
         await membershipServices.update(groupId, userId, {
-          role: invitation.role,
+          role: user.role,
           isAdmin: false,
           status: MEMBERSHIP_STATUS.ACTIVE,
+          updatedBy: new Types.ObjectId(userId),
         });
       } else {
         await membershipServices.create({
           group: invitation.group,
           user: new Types.ObjectId(userId),
-          role: invitation.role,
+          role: user.role,
           isAdmin: false,
           status: MEMBERSHIP_STATUS.ACTIVE,
         });
@@ -128,8 +136,13 @@ const invitationUseCases = {
       throw error;
     }
 
+    await groupLogUseCases.record(groupId, GROUP_ACTION.INVITATION_ACCEPTED, {
+      id: userId,
+      role: user.role,
+    });
+
     const group = await groupServices.findById(groupId);
-    return { groupId, groupName: group?.name ?? "", role: invitation.role };
+    return { groupId, groupName: group?.name ?? "", role: user.role };
   },
 
   reject: async (code: string, userId: string) => {
@@ -138,8 +151,17 @@ const invitationUseCases = {
     if (!invitation) throw new Error("INVITATION-NOT-FOUND");
     assertUsable(invitation);
 
+    const user = await userServices.findById(userId);
+    if (!user) throw new Error("USER-NOT-FOUND");
+
     const rejected = await invitationServices.reject(normalized, userId);
     if (!rejected) throw new Error("INVITATION-USED");
+
+    await groupLogUseCases.record(
+      invitation.group.toString(),
+      GROUP_ACTION.INVITATION_REJECTED,
+      { id: userId, role: user.role },
+    );
   },
 };
 

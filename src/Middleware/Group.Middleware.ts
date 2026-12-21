@@ -1,6 +1,5 @@
-import { body } from "express-validator";
+import { body, query } from "express-validator";
 import { CONSENT_CATEGORY } from "../Models/Consent.Model";
-import { USER_ROLE } from "../Models/User.Model";
 
 const validateGroupBody = [
   body("name")
@@ -12,28 +11,12 @@ const validateGroupBody = [
     .withMessage("El nombre debe tener entre 2 y 60 caracteres"),
 ];
 
-const validateInvitationBody = [
-  body("role")
-    .notEmpty()
-    .withMessage("El campo rol es obligatorio")
-    .bail()
-    .isIn(Object.values(USER_ROLE))
-    .withMessage("El rol no es válido"),
-];
 
 const validateMemberUpdateBody = [
-  body("role").custom((_value, { req }) => {
-    if (req.body.role === undefined && req.body.isAdmin === undefined) {
-      throw new Error("Enviá al menos el rol o isAdmin");
-    }
-    return true;
-  }),
-  body("role")
-    .optional()
-    .isIn(Object.values(USER_ROLE))
-    .withMessage("El rol no es válido"),
   body("isAdmin")
-    .optional()
+    .exists()
+    .withMessage("El campo isAdmin es obligatorio")
+    .bail()
     .custom((value) => typeof value === "boolean")
     .withMessage("isAdmin debe ser true o false"),
 ];
@@ -59,9 +42,17 @@ const validateConsentBody = [
     .withMessage("granted debe ser true o false"),
 ];
 
+
+const validateHistoryQuery = [
+  query("before")
+    .optional()
+    .isISO8601()
+    .withMessage("La fecha no es válida"),
+];
+
 export {
   validateGroupBody,
-  validateInvitationBody,
   validateMemberUpdateBody,
   validateConsentBody,
+  validateHistoryQuery,
 };
