@@ -8,13 +8,17 @@ const memberControllers = {
       res.status(200).json(members);
     } catch (error) {
       console.log(error);
-      res.status(500).json({ message: "No se pudieron obtener los integrantes" });
+      res
+        .status(500)
+        .json({ message: "No se pudieron obtener los integrantes" });
     }
   },
 
   listPeople: async (req: Request, res: Response) => {
     try {
-      const people = await memberUseCases.listPeople(req.params.groupId as string);
+      const people = await memberUseCases.listPeople(
+        req.params.groupId as string,
+      );
       res.status(200).json(people);
     } catch (error) {
       console.log(error);
@@ -53,13 +57,22 @@ const memberControllers = {
 
   revoke: async (req: Request, res: Response) => {
     try {
-      await memberUseCases.revoke(req.params.groupId as string, req.params.userId as string, {
-        id: req.user!.id,
-        role: req.membership!.role,
-      });
+      await memberUseCases.revoke(
+        req.params.groupId as string,
+        req.params.userId as string,
+        {
+          id: req.user!.id,
+          role: req.membership!.role,
+        },
+      );
       res.status(200).json({ message: "Acceso revocado" });
     } catch (error) {
       if (error instanceof Error) {
+        if (error.message === "CANNOT-REMOVE-CREATOR") {
+          return res.status(403).json({
+            message: "No se puede quitar a quien creó el grupo",
+          });
+        }
         if (error.message === "MEMBER-NOT-FOUND") {
           return res.status(404).json({
             message: "Integrante no encontrado en el grupo",

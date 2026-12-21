@@ -5,6 +5,7 @@ import { USER_ROLE } from "../Models/User.Model";
 import { membershipServices } from "../Services/Membership.Service";
 import { consentUseCases } from "./Consent.UseCase";
 import { Actor, groupLogUseCases } from "./GroupLog.UseCase";
+import { groupServices } from "../Services/Group.Service";
 
 type PopulatedUser = { _id: Types.ObjectId; name: string; lastname: string };
 
@@ -79,6 +80,13 @@ const memberUseCases = {
 
     const target = await membershipServices.findActive(groupId, targetUserId);
     if (!target) throw new Error("MEMBER-NOT-FOUND");
+
+    if (targetUserId !== actor.id) {
+      const group = await groupServices.findById(groupId);
+      if (group?.createdBy.toString() === targetUserId) {
+        throw new Error("CANNOT-REMOVE-CREATOR");
+      }
+    }
 
     if (target.isAdmin) {
       const others = await membershipServices.countActiveAdmins(groupId, targetUserId);
