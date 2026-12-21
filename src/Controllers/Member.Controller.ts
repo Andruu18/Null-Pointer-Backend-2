@@ -26,11 +26,11 @@ const memberControllers = {
 
   update: async (req: Request, res: Response) => {
     try {
-      const { role, isAdmin } = req.body;
       const member = await memberUseCases.update(
         req.params.groupId as string,
         req.params.userId as string,
-        { role, isAdmin },
+        req.body.isAdmin,
+        { id: req.user!.id, role: req.membership!.role },
       );
       res.status(200).json({ message: "Integrante actualizado", member });
     } catch (error) {
@@ -53,11 +53,10 @@ const memberControllers = {
 
   revoke: async (req: Request, res: Response) => {
     try {
-      await memberUseCases.revoke(
-        req.params.groupId as string,
-        req.params.userId as string,
-        req.user!.id,
-      );
+      await memberUseCases.revoke(req.params.groupId as string, req.params.userId as string, {
+        id: req.user!.id,
+        role: req.membership!.role,
+      });
       res.status(200).json({ message: "Acceso revocado" });
     } catch (error) {
       if (error instanceof Error) {
