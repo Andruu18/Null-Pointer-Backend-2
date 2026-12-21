@@ -5,10 +5,9 @@ import { scamRouter } from "./Routes/Scam.Route";
 import { userRouter } from "./Routes/User.Route";
 import { groupRouter } from "./Routes/Group.Route";
 import { invitationRouter } from "./Routes/Invitation.Route";
+import { activityRouter } from "./Routes/Activity.Route";
 
 const app = express();
-
-// Necesario en Vercel para que el límite de intentos de login vea la IP real
 app.set("trust proxy", 1);
 
 const localFrontendUrl = "http://localhost:5173";
@@ -30,9 +29,6 @@ app.use(
     },
   }),
 );
-
-// En Vercel una instancia puede atender varias solicitudes. connectDB reutiliza
-// la misma conexión y evita abrir una conexión nueva en cada invocación.
 app.use(async (_req: Request, res: Response, next: NextFunction) => {
   try {
     await connectDB();
@@ -47,6 +43,7 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/", userRouter);
+app.use("/agenda", activityRouter);
 app.use("/groups", groupRouter);
 app.use("/invitations", invitationRouter);
 app.use("/scams", scamRouter);
