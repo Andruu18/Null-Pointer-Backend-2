@@ -4,7 +4,7 @@ const groupLogServices = {
   create: async (log: GroupLog) => {
     await GroupLogModel.create(log);
   },
-  // Del más nuevo al más viejo. "before" sirve para el botón "Ver más"
+
   listByGroup: async (group: string, limit: number, before?: Date) => {
     return await GroupLogModel.find({
       group,

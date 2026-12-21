@@ -14,6 +14,9 @@ const consentLogServices = {
       .sort({ createdAt: -1 })
       .limit(200);
   },
+  deleteByGroup: async (group: string) => {
+    await ConsentLogModel.deleteMany({ group });
+  },
 };
 
 export { consentLogServices };

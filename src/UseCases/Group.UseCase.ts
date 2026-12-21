@@ -4,12 +4,12 @@ import { MEMBERSHIP_STATUS } from "../Models/Membership.Model";
 import { USER_ROLE } from "../Models/User.Model";
 import { consentLogServices } from "../Services/ConsentLog.Service";
 import { consentServices } from "../Services/Consent.Service";
-import { groupLogServices } from "../Services/GroupLog.Service";
 import { groupServices } from "../Services/Group.Service";
 import { invitationServices } from "../Services/Invitation.Service";
 import { membershipServices } from "../Services/Membership.Service";
 import { userServices } from "../Services/User.Service";
 import { Actor,groupLogUseCases } from "./GroupLog.UseCase";
+import { groupLogServices } from "../Services/GroupLog.Service";
 
 type GroupCreator = {
   _id: Types.ObjectId;

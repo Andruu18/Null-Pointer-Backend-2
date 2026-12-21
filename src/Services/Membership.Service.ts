@@ -52,7 +52,7 @@ const membershipServices = {
       .populate("user", "name lastname")
       .sort({ createdAt: 1 });
   },
-  // Grupos de una persona, con los datos de quien creó cada uno
+  
   listActiveByUser: async (user: string) => {
     return await MembershipModel.find({
       user,

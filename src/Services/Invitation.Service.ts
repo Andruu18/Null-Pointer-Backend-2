@@ -15,7 +15,7 @@ const invitationServices = {
   listByGroup: async (group: string) => {
     return await InvitationModel.find({ group }).sort({ createdAt: -1 }).limit(50);
   },
-  // Operaciones atómicas: si dos personas usan el código a la vez, solo una gana
+
   claim: async (code: string, userId: string) => {
     return await InvitationModel.findOneAndUpdate(
       { code, status: INVITATION_STATUS.PENDING, expiresAt: { $gt: new Date() } },
