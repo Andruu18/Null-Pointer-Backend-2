@@ -3,6 +3,8 @@ import { CONSENT_CATEGORY } from "../Models/Consent.Model";
 import { consentLogServices } from "../Services/ConsentLog.Service";
 import { consentServices } from "../Services/Consent.Service";
 import { membershipServices } from "../Services/Membership.Service";
+import { GROUP_ACTION } from "../Models/GroupLog";
+import { Actor, groupLogUseCases } from "./GroupLog.UseCase";
 
 type PersonRef = { _id: Types.ObjectId; name: string; lastname: string };
 
@@ -10,7 +12,6 @@ const fullName = (person: PersonRef | null) =>
   person ? `${person.name} ${person.lastname}` : "Integrante eliminado";
 
 const consentUseCases = {
-
   list: async (groupId: string, personId: string, actorId: string) => {
     const rows = await consentServices.listByPerson(
       groupId,
@@ -39,7 +40,7 @@ const consentUseCases = {
     memberId: string,
     category: CONSENT_CATEGORY,
     granted: boolean,
-    actorId: string,
+    actor: Actor,
   ) => {
     if (!isValidObjectId(memberId) || memberId === personId) {
       throw new Error("INVALID-MEMBER");
@@ -55,7 +56,6 @@ const consentUseCases = {
       granted,
     );
 
-
     if (previous !== granted) {
       await consentLogServices.create({
         group: new Types.ObjectId(groupId),
@@ -63,9 +63,15 @@ const consentUseCases = {
         member: new Types.ObjectId(memberId),
         category,
         granted,
-        performedBy: new Types.ObjectId(actorId),
+        performedBy: new Types.ObjectId(actor.id),
         reason: "MANUAL",
       });
+      await groupLogUseCases.record(
+        groupId,
+        granted ? GROUP_ACTION.CONSENT_GRANTED : GROUP_ACTION.CONSENT_REVOKED,
+        actor,
+        { target: memberId, detail: category },
+      );
     }
 
     return { memberId, category, granted };
@@ -84,8 +90,11 @@ const consentUseCases = {
     }));
   },
 
-
-  revokeAllInvolving: async (groupId: string, userId: string, actorId: string) => {
+  revokeAllInvolving: async (
+    groupId: string,
+    userId: string,
+    actorId: string,
+  ) => {
     const granted = await consentServices.listGrantedInvolving(groupId, userId);
     if (granted.length === 0) return;
 

@@ -25,7 +25,7 @@ const consentControllers = {
         memberId,
         category,
         granted,
-        req.user!.id,
+        { id: req.user!.id, role: req.membership!.role },
       );
       res.status(200).json({ message: "Permiso actualizado", consent });
     } catch (error) {
