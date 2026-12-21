@@ -1,8 +1,10 @@
 import { isValidObjectId, Types } from "mongoose";
+import { GROUP_ACTION } from "../Models/GroupLog";
 import { MEMBERSHIP_STATUS } from "../Models/Membership.Model";
 import { USER_ROLE } from "../Models/User.Model";
 import { membershipServices } from "../Services/Membership.Service";
 import { consentUseCases } from "./Consent.UseCase";
+import { Actor, groupLogUseCases } from "./GroupLog.UseCase";
 
 type PopulatedUser = { _id: Types.ObjectId; name: string; lastname: string };
 
@@ -40,33 +42,39 @@ const memberUseCases = {
     });
   },
 
-  update: async (
-    groupId: string,
-    targetUserId: string,
-    changes: { role?: USER_ROLE; isAdmin?: boolean },
-  ) => {
+
+  update: async (groupId: string, targetUserId: string, isAdmin: boolean, actor: Actor) => {
     if (!isValidObjectId(targetUserId)) throw new Error("MEMBER-NOT-FOUND");
 
     const target = await membershipServices.findActive(groupId, targetUserId);
     if (!target) throw new Error("MEMBER-NOT-FOUND");
 
-    // Siempre tiene que quedar al menos un administrador activo
-    if (changes.isAdmin === false && target.isAdmin) {
+
+    if (!isAdmin && target.isAdmin) {
       const others = await membershipServices.countActiveAdmins(groupId, targetUserId);
       if (others === 0) throw new Error("LAST-ADMIN");
     }
 
-    const fields: { role?: USER_ROLE; isAdmin?: boolean } = {};
-    if (changes.role !== undefined) fields.role = changes.role;
-    if (changes.isAdmin !== undefined) fields.isAdmin = changes.isAdmin;
-
-    const updated = await membershipServices.update(groupId, targetUserId, fields);
+    const updated = await membershipServices.update(groupId, targetUserId, {
+      isAdmin,
+      updatedBy: new Types.ObjectId(actor.id),
+    });
     if (!updated) throw new Error("MEMBER-NOT-FOUND");
 
-    return { userId: targetUserId, role: updated.role, isAdmin: updated.isAdmin };
+    // Solo se registra si realmente cambió
+    if (target.isAdmin !== isAdmin) {
+      await groupLogUseCases.record(
+        groupId,
+        isAdmin ? GROUP_ACTION.ADMIN_GRANTED : GROUP_ACTION.ADMIN_REVOKED,
+        actor,
+        { target: targetUserId },
+      );
+    }
+
+    return { userId: targetUserId, isAdmin: updated.isAdmin };
   },
 
-  revoke: async (groupId: string, targetUserId: string, actorId: string) => {
+  revoke: async (groupId: string, targetUserId: string, actor: Actor) => {
     if (!isValidObjectId(targetUserId)) throw new Error("MEMBER-NOT-FOUND");
 
     const target = await membershipServices.findActive(groupId, targetUserId);
@@ -80,10 +88,19 @@ const memberUseCases = {
     await membershipServices.update(groupId, targetUserId, {
       status: MEMBERSHIP_STATUS.REVOKED,
       isAdmin: false,
+      updatedBy: new Types.ObjectId(actor.id),
     });
 
-    // Los permisos que daba o recibía esa persona se revocan junto con el acceso
-    await consentUseCases.revokeAllInvolving(groupId, targetUserId, actorId);
+
+    await consentUseCases.revokeAllInvolving(groupId, targetUserId, actor.id);
+
+    const leftByItself = targetUserId === actor.id;
+    await groupLogUseCases.record(
+      groupId,
+      leftByItself ? GROUP_ACTION.MEMBER_LEFT : GROUP_ACTION.MEMBER_REMOVED,
+      actor,
+      leftByItself ? {} : { target: targetUserId },
+    );
   },
 };
 

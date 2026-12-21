@@ -1,22 +1,23 @@
-import { ConsentLog, ConsentLogModel } from "../Models/ConsentLog.Model";
+import { GroupLog,GroupLogModel } from "../Models/GroupLog";
 
-const consentLogServices = {
-  create: async (log: ConsentLog) => {
-    await ConsentLogModel.create(log);
+const groupLogServices = {
+  create: async (log: GroupLog) => {
+    await GroupLogModel.create(log);
   },
-  createMany: async (logs: ConsentLog[]) => {
-    await ConsentLogModel.insertMany(logs);
-  },
-  listByPerson: async (group: string, person: string) => {
-    return await ConsentLogModel.find({ group, person })
-      .populate("member", "name lastname")
+  // Del más nuevo al más viejo. "before" sirve para el botón "Ver más"
+  listByGroup: async (group: string, limit: number, before?: Date) => {
+    return await GroupLogModel.find({
+      group,
+      ...(before ? { createdAt: { $lt: before } } : {}),
+    })
       .populate("performedBy", "name lastname")
+      .populate("target", "name lastname")
       .sort({ createdAt: -1 })
-      .limit(200);
+      .limit(limit);
   },
   deleteByGroup: async (group: string) => {
-    await ConsentLogModel.deleteMany({ group });
+    await GroupLogModel.deleteMany({ group });
   },
 };
 
-export { consentLogServices };
+export { groupLogServices };
