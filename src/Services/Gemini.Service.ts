@@ -23,6 +23,8 @@ const RESPONSE_SCHEMA = {
   required: ["riskLevel", "reasons", "recommendations"],
 };
 
+const RETRY_DELAY = 1_000;
+
 const geminiServices = {
   analyzeMessage: async (message: string): Promise<string> => {
     const apiKey = process.env.GEMINI_API_KEY;
@@ -30,26 +32,34 @@ const geminiServices = {
 
     const geminiModel = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
 
-    const response = await fetch(`${GEMINI_URL}/${geminiModel}:generateContent`, {
-      method: "POST",
-      headers: {
-        "x-goog-api-key": apiKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [
-          { role: "user", parts: [{ text: `<mensaje>\n${message}\n</mensaje>` }] },
-        ],
-        generationConfig: {
-          temperature: 0.1,
-          maxOutputTokens: 800,
-          responseMimeType: "application/json",
-          responseSchema: RESPONSE_SCHEMA,
+    const askGemini = () =>
+      fetch(`${GEMINI_URL}/${geminiModel}:generateContent`, {
+        method: "POST",
+        headers: {
+          "x-goog-api-key": apiKey,
+          "Content-Type": "application/json",
         },
-      }),
-      signal: AbortSignal.timeout(15_000),
-    });
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: [
+            { role: "user", parts: [{ text: `<mensaje>\n${message}\n</mensaje>` }] },
+          ],
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: 800,
+            responseMimeType: "application/json",
+            responseSchema: RESPONSE_SCHEMA,
+          },
+        }),
+        signal: AbortSignal.timeout(15_000),
+      });
+
+    let response = await askGemini();
+    // 503: el modelo está saturado. Suele ser momentáneo, se reintenta una sola vez
+    if (response.status === 503) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY));
+      response = await askGemini();
+    }
 
     if (!response.ok) throw new Error("GEMINI-REQUEST-FAILED");
     const data = (await response.json()) as GeminiResponse;
