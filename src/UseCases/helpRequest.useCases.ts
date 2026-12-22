@@ -55,3 +55,32 @@ export const getHelpRequestStatusUseCase = async (
   }
   return doc;
 };
+
+export const getLatestHelpRequestStatusUseCase = async (
+  requesterId: string,
+  type?: unknown
+) => {
+  assertUserId(requesterId);
+  let parsedType: HelpRequestType | undefined;
+  if (type !== undefined) {
+    if (!isValidType(type)) throw new Error("INVALID_TYPE");
+    parsedType = type;
+  }
+  return getLatestHelpRequestForUser(requesterId, parsedType);
+};
+
+export const updateHelpRequestStatusUseCase = async (
+  id: string,
+  actorId: string,
+  status: unknown,
+  assignedTo?: unknown
+) => {
+  assertUserId(actorId);
+  if (!isValidStatus(status)) throw new Error("INVALID_STATUS");
+  const safeAssignedTo =
+    typeof assignedTo === "string" && assignedTo.trim() ? assignedTo.trim() : undefined;
+  // default: who accepts becomes the assignee
+  const finalAssignee =
+    safeAssignedTo ?? (status === HELP_REQUEST_STATUS.ACCEPTED ? actorId : undefined);
+  return updateHelpRequestStatus(id, status, finalAssignee);
+};
