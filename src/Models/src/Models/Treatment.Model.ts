@@ -1,14 +1,35 @@
 import { model, Schema, Types } from "mongoose";
 
 interface Treatment {
-  person: Types.ObjectId; // adulto mayor que toma el medicamento
-  name: string;
-  dose: string;
-  instructions: string;
-  startDate: Date;
-  endDate?: Date;
-  createdBy: Types.ObjectId;
-  updatedBy?: Types.ObjectId;
-  createdAt?: Date;
-  updatedAt?: Date;
+    person: Types.ObjectId;
+    name: string;
+    dose: string;
+    instructions: string;
+    startDate: Date;
+    endDate?: Date;
+    createdBy: Types.ObjectId;
+    updatedBy?: Types.ObjectId;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
+
+const treatmentSchema = new Schema<Treatment>(
+    {
+        person: { type: Schema.Types.ObjectId, ref: "User", required: true },
+        name: { type: String, required: true, trim: true },
+        dose: { type: String, required: true, trim: true },
+        instructions: { type: String, required: true, trim: true },
+        startDate: { type: Date, required: true },
+        endDate: { type: Date },
+        createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+        updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    },
+    { timestamps: true },
+);
+
+treatmentSchema.index({ person: 1, startDate: -1 });
+
+const TreatmentModel = model<Treatment>("Treatment", treatmentSchema);
+
+export type { Treatment };
+export { TreatmentModel };
