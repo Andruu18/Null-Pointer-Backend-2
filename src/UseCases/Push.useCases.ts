@@ -1,4 +1,5 @@
 import { PushSubscription } from "../Models/PushSubscription.Model";
+import { notificationServices } from "../Services/Notification.Service";
 import { pushServices } from "../Services/Push.Service";
 
 type PushPayload = { title: string; body: string; url?: string };
@@ -30,6 +31,13 @@ const pushUseCases = {
   // La van a llamar Alertas, SOS y medicación.
   // No poner datos de salud ni ubicación en title o body.
   notifyUser: async (userId: string, payload: PushPayload) => {
+    // Primero queda guardada en la campana, aunque después el envío falle
+    try {
+      await notificationServices.create(userId, { ...payload, url: payload.url ?? "/" });
+    } catch (error) {
+      console.log("No se pudo guardar la notificación", error);
+    }
+
     const vapidDetails = getVapid();
     const webPush = await dynamicImport("web-push");
     const subscriptions = await pushServices.listByUser(userId);
