@@ -11,25 +11,16 @@ interface Preferences {
   fontSize: FONT_SIZE;
   highContrast: boolean;
   darkMode: boolean;
-  dictation: boolean;
+  readAloud: boolean;
 }
 
 const preferencesSchema = new Schema<Preferences>(
   {
-    user: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-      unique: true,
-    },
-    fontSize: {
-      type: String,
-      enum: Object.values(FONT_SIZE),
-      default: FONT_SIZE.NORMAL,
-    },
+    user: { type: Schema.Types.ObjectId, ref: "User", required: true, unique: true },
+    fontSize: { type: String, enum: Object.values(FONT_SIZE), default: FONT_SIZE.NORMAL },
     highContrast: { type: Boolean, default: false },
     darkMode: { type: Boolean, default: false },
-    dictation: { type: Boolean, default: false },
+    readAloud: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

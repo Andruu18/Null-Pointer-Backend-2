@@ -8,23 +8,15 @@ import { FONT_SIZE } from "../Models/Preferences.Model";
 const preferencesRouter = Router();
 
 const validatePreferences = [
-  body("fontSize", "El tamaño de letra no es válido").isIn(
-    Object.values(FONT_SIZE),
+  body("fontSize", "El tamaño de letra no es válido").isIn(Object.values(FONT_SIZE)),
+  body(["highContrast", "darkMode", "readAloud"], "La preferencia debe ser true o false").custom(
+    (value) => typeof value === "boolean",
   ),
-  body(
-    ["highContrast", "darkMode", "dictation"],
-    "La preferencia debe ser true o false",
-  ).custom((value) => typeof value === "boolean"),
 ];
 
 preferencesRouter.use(verifyToken);
 
 preferencesRouter.get("/", preferencesControllers.get);
-preferencesRouter.put(
-  "/",
-  validatePreferences,
-  validator,
-  preferencesControllers.save,
-);
+preferencesRouter.put("/", validatePreferences, validator, preferencesControllers.save);
 
 export { preferencesRouter };
