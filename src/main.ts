@@ -4,6 +4,7 @@ import { intakeUseCases } from "./UseCases/Intake.UseCase";
 import { sendOverdueAlerts } from "./UseCases/OverdueAlert.UseCase";
 
 const port = Number(process.env.PORT) || 3001;
+const checkSeconds = Number(process.env.OVERDUE_CHECK_SECONDS) || 60;
 
 let checking = false;
 
@@ -25,7 +26,7 @@ async function startServer() {
     console.log(`Server corriendo en el puerto ${port}`);
   });
   checkOverdue();
-  setInterval(checkOverdue, 60 * 1000);
+  setInterval(checkOverdue, checkSeconds * 1000);
 }
 
 startServer().catch((error) => {
