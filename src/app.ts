@@ -13,6 +13,7 @@ import { intakeRouter } from "./Routes/Intake.Route";
 import { notificationRouter } from "./Routes/Notification.Route";
 import { observationRouter } from "./Routes/Observation.Route";
 import { alertRouter } from "./Routes/Alert.Route";
+import { trackingRouter } from "./Routes/Tracking.Route";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -62,5 +63,6 @@ app.use("/intakes", intakeRouter);
 app.use("/notifications", notificationRouter);
 app.use("/groups/:groupId/people/:personId/observations", observationRouter);
 app.use("/alerts", alertRouter);
+app.use("/groups/:groupId/people/:personId/tracking", trackingRouter);
 
 export default app;

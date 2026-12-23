@@ -205,6 +205,9 @@ const activityUseCases = {
     const tomorrow = new Date(startOfToday().getTime() + DAY);
     return await getBetween(userId, tomorrow, new Date(tomorrow.getTime() + 7 * DAY));
   },
+    getRange: async (userId: string, from: Date, to: Date) => {
+    return await getBetween(userId, from, to);
+  },
 };
 
 export { activityUseCases };
