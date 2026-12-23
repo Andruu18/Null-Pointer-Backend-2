@@ -80,3 +80,90 @@ Cada pedido recorre las capas en este orden:
 
 La persona mayor autoriza a cada integrante por categoría: `AGENDA`, `MEDICATION`,
 `TRACKING`, `ALERTS` y `LOCATION`. Sin autorización, el servidor responde 403.
+
+## Endpoints
+
+Todos necesitan el encabezado `Authorization: Bearer <token>`, salvo `/health`,
+`/register` y `/login`.
+
+### Usuarios
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| POST | `/register` | Crear una cuenta |
+| POST | `/login` | Iniciar sesión y recibir el token |
+| GET | `/me` | Ver el perfil propio |
+
+### Grupos e invitaciones
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| POST | `/groups` | Crear un grupo (cuidador/a o familiar) |
+| GET | `/groups` | Listar los grupos propios |
+| PATCH | `/groups/:groupId` | Cambiar el nombre (administrador/a) |
+| DELETE | `/groups/:groupId` | Eliminar el grupo (quien lo creó) |
+| GET | `/groups/:groupId/history` | Ver el historial (administrador/a) |
+| GET | `/groups/:groupId/members` | Listar los integrantes |
+| PATCH | `/groups/:groupId/members/:userId` | Dar o quitar la administración (administrador/a) |
+| DELETE | `/groups/:groupId/members/:userId` | Quitar a un integrante (administrador/a) |
+| GET | `/groups/:groupId/people` | Listar las personas mayores del grupo |
+| POST | `/groups/:groupId/invitations` | Crear una invitación (administrador/a) |
+| GET | `/groups/:groupId/invitations` | Listar las invitaciones (administrador/a) |
+| GET | `/invitations/:code` | Ver una invitación |
+| POST | `/invitations/:code/accept` | Aceptar una invitación |
+| POST | `/invitations/:code/reject` | Rechazar una invitación |
+
+### Permisos
+
+Las rutas empiezan con `/groups/:groupId/people/:personId`.
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/access/:category` | Comprobar si se tiene acceso a una categoría |
+| GET | `/consents` | Ver las autorizaciones |
+| PUT | `/consents` | Dar o quitar una autorización (la propia persona mayor) |
+| GET | `/consents/history` | Ver los cambios (la propia persona mayor) |
+
+### Agenda
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| POST | `/agenda` | Crear una actividad, única o repetida |
+| GET | `/agenda/day` | Ver las actividades de hoy |
+| GET | `/agenda/upcoming` | Ver las próximas actividades |
+| PUT | `/agenda/occurrence/:id` | Modificar un día de una actividad |
+| PATCH | `/agenda/:id/complete` | Marcar como hecha una actividad de hoy |
+
+### Medicación
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/groups/:groupId/people/:personId/treatments` | Listar los tratamientos |
+| POST | `/groups/:groupId/people/:personId/treatments` | Cargar un tratamiento |
+| PATCH | `/groups/:groupId/people/:personId/treatments/:treatmentId` | Modificar un tratamiento |
+| DELETE | `/groups/:groupId/people/:personId/treatments/:treatmentId` | Eliminar un tratamiento |
+| GET | `/intakes/today` | Ver las tomas propias de hoy |
+| PATCH | `/intakes/:id/confirm` | Confirmar una toma propia |
+
+### Análisis de estafas
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| POST | `/scams/analyze` | Analizar un mensaje sospechoso (persona mayor) |
+
+El mensaje debe tener entre 10 y 1000 caracteres. No se guarda en la base: solo se
+guardan el nivel de riesgo, las señales y las recomendaciones.
+
+## Respuestas de error
+
+| Código | Significado |
+| --- | --- |
+| 400 | Los datos enviados no son válidos |
+| 401 | Falta el token o venció |
+| 403 | No se tiene permiso |
+| 404 | No se encontró lo pedido |
+| 409 | El pedido choca con el estado actual |
+| 410 | La invitación ya se usó o venció |
+| 429 | Se hicieron demasiados intentos |
+| 502, 504 | El análisis de estafas falló o tardó demasiado |
+| 503 | La base de datos o el análisis no están disponibles |
