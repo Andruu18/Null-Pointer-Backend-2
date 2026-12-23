@@ -30,7 +30,7 @@ const geminiServices = {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new Error("GEMINI-NOT-CONFIGURED");
 
-    const geminiModel = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
+    const geminiModel = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
 
     const askGemini = () =>
       fetch(`${GEMINI_URL}/${geminiModel}:generateContent`, {
