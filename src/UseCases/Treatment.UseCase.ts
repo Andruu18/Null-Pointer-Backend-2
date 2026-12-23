@@ -5,6 +5,7 @@ type TreatmentData = {
   name: string;
   dose: string;
   instructions: string;
+  times?: string[]; 
   startDate: Date;
   endDate?: Date;
 };
@@ -18,6 +19,7 @@ const treatmentUseCases = {
     checkDates(data.startDate, data.endDate);
     return await treatmentServices.create({
       ...data,
+      times: data.times ?? [],
       person: new Types.ObjectId(personId),
       createdBy: new Types.ObjectId(actorId),
     });
