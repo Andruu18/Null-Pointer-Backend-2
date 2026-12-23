@@ -11,6 +11,7 @@ import { pushRouter } from "./Routes/Push.Route";
 import { preferencesRouter } from "./Routes/Preferences.Route";
 import { intakeRouter } from "./Routes/Intake.Route";
 import { notificationRouter } from "./Routes/Notification.Route";
+import { observationRouter } from "./Routes/Observation.Route";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -57,5 +58,6 @@ app.use("/push", pushRouter)
 app.use("/preferences", preferencesRouter);
 app.use("/intakes", intakeRouter);
 app.use("/notifications", notificationRouter);
+app.use("/groups/:groupId/people/:personId/observations", observationRouter);
 
 export default app;
