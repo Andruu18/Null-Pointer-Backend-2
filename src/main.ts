@@ -2,6 +2,7 @@ import app from "./app";
 import { connectDB } from "./Config/connectDB";
 import { intakeUseCases } from "./UseCases/Intake.UseCase";
 import { sendOverdueAlerts } from "./UseCases/OverdueAlert.UseCase";
+import { sendActivityReminders } from "./UseCases/Reminder.UseCase";
 
 const port = Number(process.env.PORT) || 3001;
 const checkSeconds = Number(process.env.OVERDUE_CHECK_SECONDS) || 60;
@@ -16,6 +17,11 @@ async function checkOverdue() {
     await sendOverdueAlerts();
   } catch (error) {
     console.error("No se pudieron revisar las tomas vencidas", error);
+  }
+  try {
+    await sendActivityReminders();
+  } catch (error) {
+    console.error("No se pudieron enviar los recordatorios", error);
   } finally {
     checking = false;
   }
