@@ -40,6 +40,7 @@ const intakeUseCases = {
             scheduledAt,
             status: intake.status,
             confirmedAt: intake.confirmedAt,
+            snoozedUntil: intake.snoozedUntil,
           };
         }),
       ),
@@ -49,6 +50,15 @@ const intakeUseCases = {
   },
   confirm: async (id: string, personId: string) => {
     return await intakeServices.confirm(id, personId);
+  },
+  postpone: async (id: string, personId: string, minutes: number) => {
+    const intake = await intakeServices.findOpen(id, personId);
+    if (!intake) return null;
+    const from = Math.max(Date.now(), intake.scheduledAt.getTime());
+    return await intakeServices.postpone(id, personId, new Date(from + minutes * 60 * 1000));
+  },
+  skip: async (id: string, personId: string) => {
+    return await intakeServices.skip(id, personId);
   },
   processOverdue: async () => {
     const todayKey = getTodayKey();
