@@ -56,3 +56,27 @@ Se necesita Node.js, pnpm y una base de datos en MongoDB Atlas.
 | `pnpm dev` | Levanta el servidor y lo reinicia con cada cambio |
 | `pnpm build` | Compila TypeScript en la carpeta `dist` |
 | `pnpm start` | Ejecuta la versión compilada |
+
+## Organización del código
+
+Cada pedido recorre las capas en este orden:
+
+`Routes` → `Middleware` → `Controllers` → `UseCases` → `Services` → `Models`
+
+- **Routes:** definen la URL y qué controles se aplican.
+- **Middleware:** revisan el token, los permisos y los datos recibidos.
+- **Controllers:** reciben el pedido y arman la respuesta HTTP.
+- **UseCases:** contienen las reglas de negocio.
+- **Services:** hablan con la base de datos o con Gemini.
+- **Models:** definen cómo se guardan los datos en MongoDB.
+
+## Roles y permisos
+
+| Rol | Valor | Qué puede hacer |
+| --- | --- | --- |
+| Persona mayor | `OLDER-ADULT` | Ver y cargar su información, elegir quién la ve y analizar mensajes |
+| Cuidador/a | `CAREGIVER` | Crear grupos y, con autorización, ver y cargar la medicación |
+| Familiar | `FAMILY` | Crear grupos y, con autorización, ver la medicación |
+
+La persona mayor autoriza a cada integrante por categoría: `AGENDA`, `MEDICATION`,
+`TRACKING`, `ALERTS` y `LOCATION`. Sin autorización, el servidor responde 403.
