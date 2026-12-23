@@ -1,12 +1,14 @@
 import cors from "cors";
 import express, { NextFunction, Request, Response } from "express";
-import { connectDB } from "./Config/connectDB"; // igual que el nombre real del archivo
+import { connectDB } from "./Config/connectDB";
 import { scamRouter } from "./Routes/Scam.Route";
 import { userRouter } from "./Routes/User.Route";
 import { groupRouter } from "./Routes/Group.Route";
 import { invitationRouter } from "./Routes/Invitation.Route";
 import { activityRouter } from "./Routes/Activity.Route";
 import { treatmentRouter } from "./Routes/Treatment.Route";
+import { pushRouter } from "./Routes/Push.Route";
+import { preferencesRouter } from "./Routes/Preferences.Route";
 import { intakeRouter } from "./Routes/Intake.Route";
 
 const app = express();
@@ -50,6 +52,8 @@ app.use("/groups", groupRouter);
 app.use("/invitations", invitationRouter);
 app.use("/scams", scamRouter);
 app.use("/groups/:groupId/people/:personId/treatments", treatmentRouter);
+app.use("/push", pushRouter)
+app.use("/preferences", preferencesRouter);
 app.use("/intakes", intakeRouter);
 
 export default app;

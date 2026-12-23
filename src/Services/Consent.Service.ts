@@ -26,7 +26,11 @@ const consentServices = {
       .populate("member", "name lastname")
       .sort({ updatedAt: -1 });
   },
-  // Crea o actualiza, y devuelve el estado anterior (false si no existía)
+  listGrantedMembers: async (group: string, person: string, category: CONSENT_CATEGORY) => {
+    const rows = await ConsentModel.find({ group, person, category, granted: true }).select("member");
+    return rows.map((row) => String(row.member));
+  },
+
   setGranted: async (
     group: string,
     person: string,
@@ -54,6 +58,7 @@ const consentServices = {
     deleteByGroup: async (group: string) => {
     await ConsentModel.deleteMany({ group });
   },
+  
 };
 
 export { consentServices };
