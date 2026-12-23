@@ -26,6 +26,25 @@ const intakeServices = {
       { returnDocument: "after" },
     );
   },
+      listPendingAlerts: async (since: Date) => {
+    return await IntakeModel.find({
+      status: INTAKE_STATUS.OVERDUE,
+      scheduledAt: { $gte: since },
+      alertedAt: null,
+    });
+  },
+  claimAlert: async (id: Types.ObjectId) => {
+    return await IntakeModel.findOneAndUpdate(
+      { _id: id, status: INTAKE_STATUS.OVERDUE, alertedAt: null },
+      { $set: { alertedAt: new Date() } },
+    );
+  },
+  markOverdue: async (limit: Date) => {
+    return await IntakeModel.updateMany(
+      { status: INTAKE_STATUS.PENDING, scheduledAt: { $lte: limit } },
+      { $set: { status: INTAKE_STATUS.OVERDUE } },
+    );
+  },
 };
 
 export { intakeServices };
