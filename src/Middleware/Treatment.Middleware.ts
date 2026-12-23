@@ -18,7 +18,10 @@ const timesRules = [
   body("times")
     .optional()
     .isArray({ min: 1, max: 6 })
-    .withMessage("Cargá entre 1 y 6 horarios"),
+    .withMessage("Cargá entre 1 y 6 horarios")
+    .bail()
+    .custom((times: string[]) => new Set(times).size === times.length)
+    .withMessage("No repitas horarios"),
   body("times.*")
     .matches(/^([01]\d|2[0-3]):[0-5]\d$/)
     .withMessage("El horario no es válido"),
