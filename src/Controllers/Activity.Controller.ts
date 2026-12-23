@@ -102,4 +102,97 @@ const activityControllers = {
   },
 };
 
-export { activityControllers };
+const readBody = (body: Request["body"]) => {
+  const { title, date, description, place, notes, reminderMinutes, recurrence } = body;
+  return {
+    title,
+    date: date ? new Date(date) : undefined,
+    description,
+    place,
+    notes,
+    reminderMinutes,
+    recurrence,
+  };
+};
+
+const fail = (res: Response, error: unknown, message: string) => {
+  console.log(error);
+  return res.status(500).json({ message });
+};
+
+const notFound = (res: Response) =>
+  res.status(404).json({ message: "Actividad no encontrada o ya cancelada" });
+const personActivityControllers = {
+  list: async (req: Request, res: Response) => {
+    try {
+      res.status(200).json(await activityUseCases.list(req.personId!));
+    } catch (error) {
+      fail(res, error, "No se pudo obtener la agenda");
+    }
+  },
+  create: async (req: Request, res: Response) => {
+    try {
+      const data = readBody(req.body);
+      const activity = await activityUseCases.create(
+        req.personId!,
+        { ...data, date: data.date! },
+        req.user!.id,
+      );
+      res.status(201).json(activity);
+    } catch (error) {
+      fail(res, error, "No se pudo crear la actividad");
+    }
+  },
+  update: async (req: Request, res: Response) => {
+    try {
+      const activity = await activityUseCases.update(
+        req.personId!,
+        String(req.params.activityId),
+        req.user!.id,
+        readBody(req.body),
+      );
+      if (!activity) return notFound(res);
+      res.status(200).json(activity);
+    } catch (error) {
+      fail(res, error, "No se pudo modificar la actividad");
+    }
+  },
+  editOccurrence: async (req: Request, res: Response) => {
+    try {
+      const { originalDate, title, date, place, cancelled } = req.body;
+      const activity = await activityUseCases.editOccurrence(
+        req.personId!,
+        String(req.params.activityId),
+        {
+          originalDate: new Date(originalDate),
+          title,
+          date: date ? new Date(date) : undefined,
+          place,
+          cancelled,
+        },
+      );
+      if (!activity) return notFound(res);
+      res.status(200).json(activity);
+    } catch (error) {
+      if (error instanceof Error && error.message === "OCCURRENCE-NOT-FOUND") {
+        return res.status(404).json({ message: "Ese día no pertenece a la actividad" });
+      }
+      fail(res, error, "No se pudo modificar ese día");
+    }
+  },
+  cancel: async (req: Request, res: Response) => {
+    try {
+      const activity = await activityUseCases.cancel(
+        req.personId!,
+        String(req.params.activityId),
+        req.user!.id,
+      );
+      if (!activity) return notFound(res);
+      res.status(200).json(activity);
+    } catch (error) {
+      fail(res, error, "No se pudo cancelar la actividad");
+    }
+  },
+};
+
+export { activityControllers, personActivityControllers };

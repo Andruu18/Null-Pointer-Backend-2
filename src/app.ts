@@ -5,7 +5,7 @@ import { scamRouter } from "./Routes/Scam.Route";
 import { userRouter } from "./Routes/User.Route";
 import { groupRouter } from "./Routes/Group.Route";
 import { invitationRouter } from "./Routes/Invitation.Route";
-import { activityRouter } from "./Routes/Activity.Route";
+import { activityRouter, personActivityRouter } from "./Routes/Activity.Route";
 import { treatmentRouter } from "./Routes/Treatment.Route";
 import { pushRouter } from "./Routes/Push.Route";
 import { preferencesRouter } from "./Routes/Preferences.Route";
@@ -50,11 +50,12 @@ app.get("/health", (_req, res) => {
 
 app.use("/", userRouter);
 app.use("/agenda", activityRouter);
+app.use("/groups/:groupId/people/:personId/activities", personActivityRouter);
 app.use("/groups", groupRouter);
 app.use("/invitations", invitationRouter);
 app.use("/scams", scamRouter);
 app.use("/groups/:groupId/people/:personId/treatments", treatmentRouter);
-app.use("/push", pushRouter)
+app.use("/push", pushRouter);
 app.use("/preferences", preferencesRouter);
 app.use("/intakes", intakeRouter);
 app.use("/notifications", notificationRouter);

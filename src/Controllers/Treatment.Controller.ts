@@ -16,12 +16,13 @@ const handleError = (res: Response, error: unknown, message: string) => {
 const treatmentControllers = {
   create: async (req: Request, res: Response) => {
     try {
-      const { name, dose, instructions, times, startDate, endDate } = req.body;
+      const { name, dose, instructions, times, days, startDate, endDate } = req.body;
       const treatment = await treatmentUseCases.create(req.personId!, req.user!.id, {
         name,
         dose,
         instructions,
         times,
+        days,
         startDate: new Date(startDate),
         endDate: toDate(endDate),
       });
@@ -40,7 +41,7 @@ const treatmentControllers = {
   },
   update: async (req: Request, res: Response) => {
     try {
-      const { name, dose, instructions, times, startDate, endDate } = req.body;
+      const { name, dose, instructions, times, days, startDate, endDate } = req.body;
       const treatment = await treatmentUseCases.update(
         String(req.params.treatmentId),
         req.personId!,
@@ -50,6 +51,7 @@ const treatmentControllers = {
           dose,
           instructions,
           times,
+          days,
           startDate: toDate(startDate),
           endDate: toDate(endDate),
         },

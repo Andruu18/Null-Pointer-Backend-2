@@ -9,6 +9,7 @@ enum RECURRENCE {
 enum ACTIVITY_STATUS {
   PENDING = "PENDING",
   COMPLETED = "COMPLETED",
+  CANCELLED = "CANCELLED",
 }
 
 interface ActivityException {
@@ -19,7 +20,6 @@ interface ActivityException {
   cancelled?: boolean;
 }
 
-// Una actividad repetida se completa día por día: originalDate dice cuál
 interface ActivityCompletion {
   originalDate: Date;
   completedBy: Types.ObjectId;
@@ -34,6 +34,13 @@ interface Activity {
   recurrence: RECURRENCE;
   exceptions: ActivityException[];
   completions: ActivityCompletion[];
+  description?: string;
+  notes?: string;
+  reminderMinutes?: number;
+  createdBy?: Types.ObjectId;
+  updatedBy?: Types.ObjectId;
+  cancelledAt?: Date;
+  replacedAt?: Date;
 }
 
 const exceptionSchema = new Schema<ActivityException>(
@@ -69,6 +76,13 @@ const activitySchema = new Schema<Activity>(
     },
     exceptions: { type: [exceptionSchema], default: [] },
     completions: { type: [completionSchema], default: [] },
+    description: { type: String, trim: true },
+    notes: { type: String, trim: true },
+    reminderMinutes: { type: Number, default: 60, min: 0 },
+    createdBy: { type: Schema.Types.ObjectId, ref: "User" },
+    updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    cancelledAt: { type: Date },
+    replacedAt: { type: Date },
   },
   { timestamps: true },
 );

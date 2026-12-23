@@ -22,6 +22,14 @@ const timesRules = [
   body("times.*")
     .matches(/^([01]\d|2[0-3]):[0-5]\d$/)
     .withMessage("El horario no es válido"),
+  body("days")
+    .optional()
+    .isArray({ min: 1, max: 7 })
+    .withMessage("Elegí al menos un día"),
+  body("days.*")
+    .isInt({ min: 0, max: 6 })
+    .withMessage("El día no es válido")
+    .toInt(),
 ];
 
 const validateTreatmentBody = [
