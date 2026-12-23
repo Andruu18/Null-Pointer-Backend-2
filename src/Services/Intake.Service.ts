@@ -1,6 +1,8 @@
 import { Types } from "mongoose";
 import { INTAKE_STATUS, IntakeModel } from "../Models/Intake.Model";
 
+type IntakeAuthor = { _id: Types.ObjectId; name: string; lastname: string };
+
 const intakeServices = {
   findOrCreate: async (
     treatment: Types.ObjectId,
@@ -11,7 +13,7 @@ const intakeServices = {
       { treatment, scheduledAt },
       { $setOnInsert: { person, status: INTAKE_STATUS.PENDING } },
       { upsert: true, returnDocument: "after" },
-    );
+    ).populate<{ confirmedBy?: IntakeAuthor }>("confirmedBy", "name lastname");
   },
   confirm: async (id: string, person: string) => {
     return await IntakeModel.findOneAndUpdate(
@@ -21,6 +23,19 @@ const intakeServices = {
           status: INTAKE_STATUS.CONFIRMED,
           confirmedAt: new Date(),
           confirmedBy: new Types.ObjectId(person),
+        },
+      },
+      { returnDocument: "after" },
+    );
+  },
+  confirmByCompanion: async (id: string, person: string, companion: string) => {
+    return await IntakeModel.findOneAndUpdate(
+      { _id: id, person, status: { $in: [INTAKE_STATUS.PENDING, INTAKE_STATUS.OVERDUE] } },
+      {
+        $set: {
+          status: INTAKE_STATUS.CONFIRMED,
+          confirmedAt: new Date(),
+          confirmedBy: new Types.ObjectId(companion),
         },
       },
       { returnDocument: "after" },
@@ -85,7 +100,9 @@ const intakeServices = {
       .sort({ scheduledAt: 1 });
   },
   findOne: async (treatment: Types.ObjectId, scheduledAt: Date) => {
-    return await IntakeModel.findOne({ treatment, scheduledAt });
+    return await IntakeModel.findOne({ treatment, scheduledAt }).populate<{
+      confirmedBy?: IntakeAuthor;
+    }>("confirmedBy", "name lastname");
   },
   removeFuturePending: async (treatment: string) => {
     return await IntakeModel.deleteMany({

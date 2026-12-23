@@ -26,6 +26,29 @@ const intakeControllers = {
       res.status(500).json({ message: "No se pudo confirmar la toma" });
     }
   },
+  listTodayByPerson: async (req: Request, res: Response) => {
+    try {
+      res.status(200).json(await intakeUseCases.listToday(req.personId!));
+    } catch (error) {
+      console.log(error);
+      res.status(500).json({ message: "No se pudieron obtener las tomas" });
+    }
+  },
+  confirmByCompanion: async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const intake = isValidObjectId(id)
+        ? await intakeUseCases.confirmByCompanion(id, req.personId!, req.user!.id)
+        : null;
+      if (!intake) {
+        return res.status(404).json({ message: "Toma no encontrada o ya registrada" });
+      }
+      res.status(200).json(intake);
+    } catch (error) {
+      console.log(error);
+      res.status(500).json({ message: "No se pudo registrar la toma" });
+    }
+  },
   postpone: async (req: Request, res: Response) => {
     try {
       const id = String(req.params.id);

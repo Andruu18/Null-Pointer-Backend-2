@@ -35,11 +35,13 @@ const intakeUseCases = {
           if (!intake) return [];
           return {
             _id: intake._id,
+            treatment: t._id,
             name: t.name,
             dose: t.dose,
             scheduledAt,
             status: intake.status,
             confirmedAt: intake.confirmedAt,
+            confirmedBy: intake.confirmedBy,
             snoozedUntil: intake.snoozedUntil,
           };
         }),
@@ -50,6 +52,9 @@ const intakeUseCases = {
   },
   confirm: async (id: string, personId: string) => {
     return await intakeServices.confirm(id, personId);
+  },
+  confirmByCompanion: async (id: string, personId: string, companionId: string) => {
+    return await intakeServices.confirmByCompanion(id, personId, companionId);
   },
   postpone: async (id: string, personId: string, minutes: number) => {
     const intake = await intakeServices.findOpen(id, personId);
