@@ -12,7 +12,10 @@ const pushServices = {
   listByUser: async (user: string) => {
     return await PushSubscriptionModel.find({ user });
   },
-
+  listUsersWithDevice: async (users: string[]) => {
+    const rows = await PushSubscriptionModel.find({ user: { $in: users } }).select("user");
+    return rows.map((row) => String(row.user));
+  },
   removeOwn: async (user: string, endpoint: string) => {
     await PushSubscriptionModel.deleteOne({ user, endpoint });
   },

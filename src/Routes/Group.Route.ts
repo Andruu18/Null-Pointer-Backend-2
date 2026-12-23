@@ -17,11 +17,18 @@ import {
 } from "../Middleware/Group.Middleware";
 import { validator } from "../Middleware/validator.middleware";
 import { USER_ROLE } from "../Models/User.Model";
+import { contactControllers } from "../Controllers/Contact.Controller";
 
 const groupRouter = Router();
 const ALL_ROLES = Object.values(USER_ROLE);
 
 
+groupRouter.get(
+  "/:groupId/people/:personId/contacts",
+  verifyToken,
+  authorize({ roles: [USER_ROLE.OLDER_ADULT], person: true, self: true }),
+  contactControllers.list,
+);
 groupRouter.post("/", verifyToken, validateGroupBody, validator, groupControllers.create);
 groupRouter.get("/", verifyToken, groupControllers.listMine);
 groupRouter.patch(
