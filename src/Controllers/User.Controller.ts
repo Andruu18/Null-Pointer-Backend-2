@@ -56,7 +56,7 @@ const userControllers = {
     }
   },
 
-  // Cada persona edita solo su perfil: el id sale del token. El rol y la contraseña no se cambian acá
+
   updateProfile: async (req: Request, res: Response) => {
     try {
       const { name, lastname, email, phone } = req.body;

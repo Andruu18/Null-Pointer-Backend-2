@@ -5,7 +5,7 @@ interface Notification {
   title: string;
   body: string;
   url: string;
-  readAt?: Date; // vacío: todavía no la vio
+  readAt?: Date;
   createdAt?: Date;
 }
 

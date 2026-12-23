@@ -102,7 +102,7 @@ const activityUseCases = {
     const current = await activityServices.findActive(id, userId);
     if (!current) return null;
 
-    // Los campos que no vinieron no se tocan
+
     const changes: Partial<ActivityData> = Object.fromEntries(
       Object.entries(data).filter(([, value]) => value !== undefined),
     );

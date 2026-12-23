@@ -6,7 +6,7 @@ enum INVITATION_STATUS {
   REJECTED = "REJECTED",
 }
 
-// No lleva rol: cada persona entra al grupo con el rol de su cuenta
+
 interface Invitation {
   group: Types.ObjectId;
   code: string;

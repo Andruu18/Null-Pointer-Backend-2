@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { notificationUseCases } from "../UseCases/Notification.UseCase";
 
-// Cada persona ve solo las suyas: el id sale del token
+
 const notificationControllers = {
   list: async (req: Request, res: Response) => {
     try {

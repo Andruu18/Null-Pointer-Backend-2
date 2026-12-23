@@ -7,7 +7,7 @@ import { cloudinaryServices } from "../Services/Cloudinary.Service";
 import { userServices } from "../Services/User.Service";
 dotenv.config();
 
-// El token lleva el nombre y el correo: se genera al entrar y al editar el perfil
+
 const createToken = (user: HydratedDocument<User>) =>
   jwt.sign(
     {
@@ -21,7 +21,7 @@ const createToken = (user: HydratedDocument<User>) =>
     { expiresIn: "1h" },
   );
 
-// Datos que se pueden mostrar: nunca incluye la contraseña
+
 const toPublicUser = (user: HydratedDocument<User>) => ({
   _id: user._id,
   name: user.name,
@@ -48,7 +48,7 @@ const UserUseCases = {
     const userExists = await userServices.findByEmail(
       userCredentials.email.toLowerCase(),
     );
-    // Mismo error si no existe o si la clave es incorrecta
+
     if (!userExists) {
       throw new Error("INVALID-CREDENTIALS");
     }

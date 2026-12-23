@@ -79,7 +79,6 @@ export const updateHelpRequestStatusUseCase = async (
   if (!isValidStatus(status)) throw new Error("INVALID_STATUS");
   const safeAssignedTo =
     typeof assignedTo === "string" && assignedTo.trim() ? assignedTo.trim() : undefined;
-  // default: who accepts becomes the assignee
   const finalAssignee =
     safeAssignedTo ?? (status === HELP_REQUEST_STATUS.ACCEPTED ? actorId : undefined);
   return updateHelpRequestStatus(id, status, finalAssignee);

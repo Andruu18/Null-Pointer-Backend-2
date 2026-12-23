@@ -6,7 +6,7 @@ enum RISK_LEVEL {
   HIGH = "HIGH",
 }
 
-// Guardamos solo el resultado del análisis, nunca el mensaje original
+
 interface ScamAnalysis {
   user_id: Types.ObjectId;
   riskLevel: RISK_LEVEL;

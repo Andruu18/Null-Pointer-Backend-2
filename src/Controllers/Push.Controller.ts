@@ -40,7 +40,6 @@ const pushControllers = {
     }
   },
 
-  // Envía una prueba solo a los dispositivos de quien la pide
   sendTest: async (req: Request, res: Response) => {
     try {
       const result = await pushUseCases.notifyUser(req.user!.id, {

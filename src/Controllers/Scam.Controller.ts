@@ -4,7 +4,6 @@ import { scamUseCases } from "../UseCases/Scam.UseCases";
 const scamControllers = {
   analyze: async (req: Request, res: Response) => {
     try {
-      // El middleware ya validó y recortó el mensaje
       const { message } = req.body;
       const result = await scamUseCases.analyze(req.user!.id, message);
       res.status(200).json(result);

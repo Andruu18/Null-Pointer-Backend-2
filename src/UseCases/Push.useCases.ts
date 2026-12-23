@@ -4,7 +4,7 @@ import { pushServices } from "../Services/Push.Service";
 
 type PushPayload = { title: string; body: string; url?: string };
 
-// web-push es ESM y nuestro proyecto compila a CommonJS: se importa como lo hizo el profe
+
 const dynamicImport = new Function("specifier", "return import(specifier)") as (
   specifier: string,
 ) => Promise<typeof import("web-push")>;
@@ -28,10 +28,8 @@ const pushUseCases = {
     await pushServices.removeOwn(userId, endpoint);
   },
 
-  // La van a llamar Alertas, SOS y medicación.
-  // No poner datos de salud ni ubicación en title o body.
+
   notifyUser: async (userId: string, payload: PushPayload) => {
-    // Primero queda guardada en la campana, aunque después el envío falle
     try {
       await notificationServices.create(userId, { ...payload, url: payload.url ?? "/" });
     } catch (error) {
@@ -52,7 +50,6 @@ const pushUseCases = {
           return true;
         } catch (error) {
           const statusCode = (error as { statusCode?: number }).statusCode;
-          // 404 o 410: el dispositivo ya no existe para el servicio push
           if (statusCode === 404 || statusCode === 410) {
             await pushServices.removeByEndpoint(endpoint);
           } else {

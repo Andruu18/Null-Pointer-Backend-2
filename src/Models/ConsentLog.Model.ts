@@ -6,9 +6,9 @@ interface ConsentLog {
   person: Types.ObjectId;
   member: Types.ObjectId;
   category: CONSENT_CATEGORY;
-  granted: boolean; // estado nuevo
+  granted: boolean;
   performedBy: Types.ObjectId;
-  reason: string; // MANUAL o MEMBERSHIP-REVOKED
+  reason: string;
   createdAt?: Date;
 }
 
