@@ -8,6 +8,8 @@ const getTodayKey = () =>
 
 const toScheduledAt = (dayKey: string, time: string) =>
   new Date(`${dayKey}T${time}:00-03:00`);
+const appliesOn = (days: number[], dayKey: string) =>
+  days.length === 0 || days.includes(new Date(dayKey).getUTCDay());
 
 const intakeUseCases = {
   listToday: async (personId: string) => {
@@ -15,7 +17,10 @@ const intakeUseCases = {
     const today = new Date(todayKey);
     const treatments = await treatmentServices.listByPerson(personId);
     const active = treatments.filter(
-      (t) => t.startDate <= today && (!t.endDate || t.endDate >= today),
+      (t) =>
+        t.startDate <= today &&
+        (!t.endDate || t.endDate >= today) &&
+        appliesOn(t.days, todayKey),
     );
 
     const intakes = await Promise.all(
@@ -44,6 +49,7 @@ const intakeUseCases = {
     const todayKey = getTodayKey();
     const treatments = await treatmentServices.listActive(new Date(todayKey));
     for (const t of treatments) {
+      if (!appliesOn(t.days, todayKey)) continue;
       for (const time of t.times) {
         const scheduledAt = toScheduledAt(todayKey, time);
         if (scheduledAt < t._id.getTimestamp()) continue;
