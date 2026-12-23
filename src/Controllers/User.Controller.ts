@@ -4,7 +4,6 @@ import { UserUseCases } from "../UseCases/User.UseCases";
 const userControllers = {
   create: async (req: Request, res: Response) => {
     try {
-      // Campos explícitos, sin ...req.body
       const { name, lastname, email, phone, password, role } = req.body;
       await UserUseCases.create({ name, lastname, email, phone, password, role });
       res.status(201).json({ message: "Usuario creado con exito!" });
