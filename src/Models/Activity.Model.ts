@@ -19,6 +19,7 @@ interface ActivityException {
   place?: string;
   cancelled?: boolean;
 }
+
 interface ActivityCompletion {
   originalDate: Date;
   completedBy: Types.ObjectId;
@@ -39,6 +40,7 @@ interface Activity {
   createdBy?: Types.ObjectId;
   updatedBy?: Types.ObjectId;
   cancelledAt?: Date;
+  replacedAt?: Date;
 }
 
 const exceptionSchema = new Schema<ActivityException>(
@@ -80,6 +82,7 @@ const activitySchema = new Schema<Activity>(
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
     updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
     cancelledAt: { type: Date },
+    replacedAt: { type: Date },
   },
   { timestamps: true },
 );

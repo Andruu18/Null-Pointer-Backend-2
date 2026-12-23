@@ -53,7 +53,20 @@ const validateActivityId = [
   param("activityId").isMongoId().withMessage("La actividad no es válida"),
 ];
 
+const validateOccurrence = [
+  body("originalDate").isISO8601().withMessage("Falta indicar qué día se modifica"),
+  titleRule().optional(),
+  dateRule().optional(),
+  body("place").optional().isString().withMessage("El lugar no es válido").bail().trim(),
+  body("cancelled")
+    .optional()
+    .isBoolean()
+    .withMessage("El valor de cancelado no es válido")
+    .toBoolean(),
+];
+
 export {
+  validateOccurrence,
   validateCompleteActivity,
   validateActivityBody,
   validateActivityUpdate,

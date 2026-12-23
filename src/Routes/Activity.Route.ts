@@ -8,6 +8,7 @@ import {
   validateActivityId,
   validateActivityUpdate,
   validateCompleteActivity,
+  validateOccurrence,
 } from "../Middleware/Activity.Middleware";
 import { authorize } from "../Middleware/Authorize.Middleware";
 import { CONSENT_CATEGORY } from "../Models/Consent.Model";
@@ -53,6 +54,15 @@ personActivityRouter.patch(
   validateActivityUpdate,
   validator,
   personActivityControllers.update,
+);
+personActivityRouter.patch(
+  "/:activityId/occurrence",
+  verifyToken,
+  canManage,
+  validateActivityId,
+  validateOccurrence,
+  validator,
+  personActivityControllers.editOccurrence,
 );
 personActivityRouter.patch(
   "/:activityId/cancel",

@@ -157,6 +157,29 @@ const personActivityControllers = {
       fail(res, error, "No se pudo modificar la actividad");
     }
   },
+  editOccurrence: async (req: Request, res: Response) => {
+    try {
+      const { originalDate, title, date, place, cancelled } = req.body;
+      const activity = await activityUseCases.editOccurrence(
+        req.personId!,
+        String(req.params.activityId),
+        {
+          originalDate: new Date(originalDate),
+          title,
+          date: date ? new Date(date) : undefined,
+          place,
+          cancelled,
+        },
+      );
+      if (!activity) return notFound(res);
+      res.status(200).json(activity);
+    } catch (error) {
+      if (error instanceof Error && error.message === "OCCURRENCE-NOT-FOUND") {
+        return res.status(404).json({ message: "Ese día no pertenece a la actividad" });
+      }
+      fail(res, error, "No se pudo modificar ese día");
+    }
+  },
   cancel: async (req: Request, res: Response) => {
     try {
       const activity = await activityUseCases.cancel(

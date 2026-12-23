@@ -31,13 +31,16 @@ const activityServices = {
     );
   },
   listByPerson: async (userId: string) => {
-    return await ActivityModel.find({ userId })
+    return await ActivityModel.find({ userId, replacedAt: null })
       .sort({ date: 1 })
       .populate("createdBy updatedBy", "name lastname");
   },
+  findActive: async (id: string, userId: string) => {
+    return await ActivityModel.findOne({ _id: id, userId, cancelledAt: null, replacedAt: null });
+  },
   update: async (id: string, userId: string, changes: Partial<Activity>) => {
     return await ActivityModel.findOneAndUpdate(
-      { _id: id, userId, cancelledAt: null },
+      { _id: id, userId, cancelledAt: null, replacedAt: null },
       { $set: changes },
       { returnDocument: "after", runValidators: true },
     );

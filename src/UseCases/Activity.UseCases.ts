@@ -1,4 +1,8 @@
-import { ACTIVITY_STATUS, RECURRENCE } from "../Models/Activity.Model";
+import {
+  ACTIVITY_STATUS,
+  ActivityException,
+  RECURRENCE,
+} from "../Models/Activity.Model";
 import { activityServices } from "../Services/Activity.Service";
 import { Types } from "mongoose";
 
@@ -35,6 +39,7 @@ const getBetween = async (userId: string, from: Date, to: Date) => {
       const date = change?.date ?? new Date(time);
       if (change?.cancelled || date < from || date >= to) return [];
       if (activity.cancelledAt && (step === 0 || date >= activity.cancelledAt)) return [];
+      if (activity.replacedAt && new Date(time) >= activity.replacedAt) return [];
       const completion = activity.completions.find(
         (c) => c.originalDate.getTime() === time,
       );
@@ -94,12 +99,65 @@ const activityUseCases = {
     authorId: string,
     data: Partial<ActivityData>,
   ) => {
-    const changes = Object.fromEntries(
+    const current = await activityServices.findActive(id, userId);
+    if (!current) return null;
+
+    // Los campos que no vinieron no se tocan
+    const changes: Partial<ActivityData> = Object.fromEntries(
       Object.entries(data).filter(([, value]) => value !== undefined),
     );
-    return await activityServices.update(id, userId, {
-      ...changes,
-      updatedBy: new Types.ObjectId(authorId),
+    const updatedBy = new Types.ObjectId(authorId);
+    const now = new Date();
+    if (current.recurrence === RECURRENCE.NONE || current.date > now) {
+      return await activityServices.update(id, userId, { ...changes, updatedBy });
+    }
+    const recurrence = changes.recurrence ?? current.recurrence;
+    const step = STEPS[recurrence];
+    let date = changes.date ?? current.date;
+    if (step > 0 && date < now) {
+      const jumps = Math.ceil((now.getTime() - date.getTime()) / step);
+      date = new Date(date.getTime() + jumps * step);
+    }
+
+    const next = await activityServices.create({
+      title: changes.title ?? current.title,
+      description: changes.description ?? current.description,
+      place: changes.place ?? current.place,
+      notes: changes.notes ?? current.notes,
+      reminderMinutes: changes.reminderMinutes ?? current.reminderMinutes,
+      date,
+      recurrence,
+      userId: current.userId,
+      createdBy: current.createdBy,
+      updatedBy,
+      exceptions: [],
+      completions: [],
+    });
+    await activityServices.update(id, userId, { replacedAt: now, updatedBy });
+    return next;
+  },
+  editOccurrence: async (
+    userId: string,
+    id: string,
+    change: ActivityException,
+  ) => {
+    const current = await activityServices.findActive(id, userId);
+    if (!current) return null;
+
+    const step = STEPS[current.recurrence];
+    const offset = change.originalDate.getTime() - current.date.getTime();
+    const belongs = step === 0 ? offset === 0 : offset >= 0 && offset % step === 0;
+    if (!belongs) throw new Error("OCCURRENCE-NOT-FOUND");
+
+    const previous = current.exceptions.find(
+      (e) => e.originalDate.getTime() === change.originalDate.getTime(),
+    );
+    return await activityServices.updateOccurrence(id, userId, {
+      originalDate: change.originalDate,
+      title: change.title ?? previous?.title,
+      date: change.date ?? previous?.date,
+      place: change.place ?? previous?.place,
+      cancelled: change.cancelled ?? previous?.cancelled ?? false,
     });
   },
   cancel: async (userId: string, id: string, authorId: string) => {
