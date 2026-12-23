@@ -1,4 +1,9 @@
-import { ActivityModel, Activity, ActivityException } from "../Models/Activity.Model";
+import {
+  ActivityModel,
+  Activity,
+  ActivityCompletion,
+  ActivityException,
+} from "../Models/Activity.Model";
 
 const activityServices = {
   create: async (activity: Activity) => {
@@ -13,6 +18,18 @@ const activityServices = {
     );
     activity.exceptions.push(change);
     return await activity.save();
+  },
+  // Solo agrega si ese día no estaba completado; si ya estaba, devuelve null
+  complete: async (id: string, userId: string, completion: ActivityCompletion) => {
+    return await ActivityModel.findOneAndUpdate(
+      {
+        _id: id,
+        userId,
+        "completions.originalDate": { $ne: completion.originalDate },
+      },
+      { $push: { completions: completion } },
+      { returnDocument: "after" },
+    );
   },
   findByUser: async (userId: string, until: Date) => {
     return await ActivityModel.find({

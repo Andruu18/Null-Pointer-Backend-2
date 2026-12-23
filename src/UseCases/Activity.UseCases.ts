@@ -1,4 +1,4 @@
-import { RECURRENCE } from "../Models/Activity.Model";
+import { ACTIVITY_STATUS, RECURRENCE } from "../Models/Activity.Model";
 import { activityServices } from "../Services/Activity.Service";
 import { Types } from "mongoose";
 
@@ -34,6 +34,9 @@ const getBetween = async (userId: string, from: Date, to: Date) => {
       const change = activity.exceptions.find((e) => e.originalDate.getTime() === time);
       const date = change?.date ?? new Date(time);
       if (change?.cancelled || date < from || date >= to) return [];
+      const completion = activity.completions.find(
+        (c) => c.originalDate.getTime() === time,
+      );
 
       return [{
         activityId: activity.id as string,
@@ -41,6 +44,8 @@ const getBetween = async (userId: string, from: Date, to: Date) => {
         title: change?.title ?? activity.title,
         place: change?.place ?? activity.place,
         date,
+        status: completion ? ACTIVITY_STATUS.COMPLETED : ACTIVITY_STATUS.PENDING,
+        completedAt: completion?.completedAt,
       }];
     });
   });
@@ -58,6 +63,7 @@ const activityUseCases = {
       recurrence: data.recurrence ?? RECURRENCE.NONE,
       userId: new Types.ObjectId(userId),
       exceptions: [],
+      completions: [],
     });
   },
   updateOccurrence: async (
@@ -72,6 +78,27 @@ const activityUseCases = {
     },
   ) => {
     return await activityServices.updateOccurrence(id, userId, change);
+  },
+  complete: async (userId: string, id: string, originalDate: Date) => {
+    // 1. Tiene que ser una actividad propia, de hoy y no cancelada
+    const today = await activityUseCases.getDay(userId);
+    const occurrence = today.find(
+      (o) =>
+        o.activityId === id &&
+        o.originalDate.getTime() === originalDate.getTime(),
+    );
+    if (!occurrence) throw new Error("ACTIVITY-NOT-FOUND");
+
+    // 2. Guardar quién y cuándo, una sola vez por día
+    const completedAt = new Date();
+    const updated = await activityServices.complete(id, userId, {
+      originalDate,
+      completedBy: new Types.ObjectId(userId),
+      completedAt,
+    });
+    if (!updated) throw new Error("ACTIVITY-ALREADY-COMPLETED");
+
+    return { ...occurrence, status: ACTIVITY_STATUS.COMPLETED, completedAt };
   },
   getDay: async (userId: string) => {
     const today = startOfToday();
