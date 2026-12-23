@@ -18,6 +18,7 @@ const intakeUseCases = {
     const treatments = await treatmentServices.listByPerson(personId);
     const active = treatments.filter(
       (t) =>
+        !t.finishedAt &&
         t.startDate <= today &&
         (!t.endDate || t.endDate >= today) &&
         appliesOn(t.days, todayKey),
@@ -27,20 +28,24 @@ const intakeUseCases = {
       active.flatMap((t) =>
         t.times.map(async (time) => {
           const scheduledAt = toScheduledAt(todayKey, time);
-          const intake = await intakeServices.findOrCreate(t._id, t.person, scheduledAt);
+          const isOld = t.scheduleChangedAt && scheduledAt < t.scheduleChangedAt;
+          const intake = isOld
+            ? await intakeServices.findOne(t._id, scheduledAt)
+            : await intakeServices.findOrCreate(t._id, t.person, scheduledAt);
+          if (!intake) return [];
           return {
-            _id: intake!._id,
+            _id: intake._id,
             name: t.name,
             dose: t.dose,
             scheduledAt,
-            status: intake!.status,
-            confirmedAt: intake!.confirmedAt,
+            status: intake.status,
+            confirmedAt: intake.confirmedAt,
           };
         }),
       ),
     );
 
-    return intakes.sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
+    return intakes.flat().sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
   },
   confirm: async (id: string, personId: string) => {
     return await intakeServices.confirm(id, personId);
@@ -52,7 +57,7 @@ const intakeUseCases = {
       if (!appliesOn(t.days, todayKey)) continue;
       for (const time of t.times) {
         const scheduledAt = toScheduledAt(todayKey, time);
-        if (scheduledAt < t._id.getTimestamp()) continue;
+        if (scheduledAt < (t.scheduleChangedAt ?? t._id.getTimestamp())) continue;
         await intakeServices.findOrCreate(t._id, t.person, scheduledAt);
       }
     }
