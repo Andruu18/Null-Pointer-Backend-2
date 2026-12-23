@@ -5,6 +5,7 @@ interface Treatment {
     name: string;
     dose: string;
     instructions: string;
+    times: string[];
     startDate: Date;
     endDate?: Date;
     createdBy: Types.ObjectId;
@@ -19,6 +20,7 @@ const treatmentSchema = new Schema<Treatment>(
         name: { type: String, required: true, trim: true },
         dose: { type: String, required: true, trim: true },
         instructions: { type: String, required: true, trim: true },
+        times: { type: [String], default: [] }, // NUEVO
         startDate: { type: Date, required: true },
         endDate: { type: Date },
         createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },

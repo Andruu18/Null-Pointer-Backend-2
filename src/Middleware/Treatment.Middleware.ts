@@ -14,12 +14,23 @@ const dateRule = (field: string, label: string) =>
     .isISO8601()
     .withMessage(`La ${label} no es válida`);
 
+const timesRules = [
+  body("times")
+    .optional()
+    .isArray({ min: 1, max: 6 })
+    .withMessage("Cargá entre 1 y 6 horarios"),
+  body("times.*")
+    .matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .withMessage("El horario no es válido"),
+];
+
 const validateTreatmentBody = [
   textRule("name", "nombre"),
   textRule("dose", "dosis"),
   textRule("instructions", "instrucciones"),
   dateRule("startDate", "fecha de inicio"),
   dateRule("endDate", "fecha de fin").optional(),
+  ...timesRules,
 ];
 
 const validateTreatmentUpdate = [
@@ -28,6 +39,7 @@ const validateTreatmentUpdate = [
   textRule("instructions", "instrucciones").optional(),
   dateRule("startDate", "fecha de inicio").optional(),
   dateRule("endDate", "fecha de fin").optional(),
+  ...timesRules,
 ];
 
 const validateTreatmentId = [
