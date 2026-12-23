@@ -13,6 +13,7 @@ interface Intake {
   status: INTAKE_STATUS;
   confirmedAt?: Date;
   confirmedBy?: Types.ObjectId;
+  alertedAt?: Date;
 }
 
 const intakeSchema = new Schema<Intake>(
@@ -27,6 +28,7 @@ const intakeSchema = new Schema<Intake>(
     },
     confirmedAt: { type: Date },
     confirmedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    alertedAt: { type: Date },
   },
   { timestamps: true },
 );
