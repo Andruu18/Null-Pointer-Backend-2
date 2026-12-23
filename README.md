@@ -14,6 +14,8 @@ Frontend: https://github.com/Andruu18/Null-Pointer-Frontends-2
 - express-validator y Zod para las validaciones
 - express-rate-limit para limitar intentos
 - API de Gemini para el análisis de estafas
+- web-push para las notificaciones
+- Cloudinary para las fotos de perfil
 
 ## Instalación
 
@@ -46,8 +48,19 @@ Si usás Atlas, permití la IP de tu computadora en **Network Access**.
 | `PORT` | No | Puerto del servidor (por defecto, 3001) |
 | `FRONTEND_URL` | En producción | Dirección del frontend permitida por CORS. `http://localhost:5173` siempre está permitida |
 | `GEMINI_API_KEY` | Para estafas | Sin esta clave, el análisis de estafas responde 503 |
-| `GEMINI_MODEL` | No | Modelo de Gemini. Se recomienda `gemini-3.5-flash-lite` |
+| `GEMINI_MODEL` | No | Modelo de Gemini (por defecto, `gemini-3.5-flash-lite`) |
 | `SCAM_DAILY_LIMIT` | No | Análisis por usuario cada 24 horas (por defecto, 10) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Para notificaciones | Par de claves de Web Push |
+| `VAPID_SUBJECT` | Para notificaciones | Contacto del servidor, con formato `mailto:` o `https://` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Para fotos | Cuenta de Cloudinary donde se guardan las fotos de perfil |
+| `OVERDUE_MARGIN_MINUTES` | No | Minutos de espera antes de marcar una toma como vencida (por defecto, 30) |
+| `OVERDUE_CHECK_SECONDS` | No | Cada cuánto se revisan las tomas y los recordatorios (por defecto, 60) |
+
+Las variables de notificaciones y de fotos no están en `.env.example`: agregalas si vas a usar esas funciones. Para generar las claves de Web Push:
+
+```bash
+pnpm exec web-push generate-vapid-keys
+```
 
 El archivo `.env` no se sube al repositorio.
 
@@ -70,19 +83,23 @@ Para comprobar que funciona, abrí `http://localhost:3001/health`. Tiene que res
 3. En MongoDB Atlas, permitir las conexiones desde Vercel en **Network Access**.
 4. Comprobar que `/health` responda `{"status":"ok"}` en la URL publicada.
 
+**Importante:** los recordatorios de actividades y el control de tomas vencidas se ejecutan cada 60 segundos desde `main.ts`. Vercel usa `api/index.ts`, así que ahí esas tareas no corren. Para que funcionen, el servidor tiene que estar iniciado con `pnpm dev` o `pnpm start`. El resto de la API, incluido el SOS, no depende de ellas.
+
 ## Arquitectura
 
 ```text
 src/
-├── Config/        Conexión a la base de datos
+├── Config/        Conexión a la base de datos y a Cloudinary
 ├── Routes/        Rutas de la API
 ├── Middleware/    Autenticación, permisos y validaciones
 ├── Controllers/   Reciben la petición y arman la respuesta
 ├── UseCases/      Reglas de negocio
-├── Services/      Acceso a la base de datos
+├── Services/      Acceso a la base de datos y a servicios externos
 ├── Models/        Esquemas de Mongoose
+├── Utils/         Funciones compartidas
+├── types/         Tipos agregados a Express
 ├── app.ts         Configuración de Express
-└── main.ts        Inicio del servidor
+└── main.ts        Inicio del servidor y tareas periódicas
 ```
 
 Recorrido de una petición: `Route → Middleware → Controller → UseCase → Service → Model`
@@ -112,6 +129,11 @@ Salvo `/health`, `/register` y `/login`, todos requieren el encabezado `Authoriz
 | POST | `/register` | Crear una cuenta |
 | POST | `/login` | Iniciar sesión |
 | GET | `/me` | Ver el perfil propio |
+| PUT | `/me` | Editar nombre, apellido, correo y teléfono |
+| PUT | `/me/avatar` | Guardar la foto de perfil |
+| DELETE | `/me/avatar` | Quitar la foto de perfil |
+| GET | `/preferences` | Ver las preferencias de accesibilidad |
+| PUT | `/preferences` | Guardar tamaño de letra, alto contraste, modo oscuro y lectura en voz alta |
 
 ### Grupos e integrantes
 
@@ -150,7 +172,10 @@ Ruta base: `/groups/:groupId/people/:personId`
 | GET | `/consents` | Ver permisos | La persona ve todos; los demás, solo los propios |
 | PUT | `/consents` | Dar o quitar un permiso | La propia persona |
 | GET | `/consents/history` | Ver cambios de permisos | La propia persona |
-| GET | `/access/:category` | Comprobar si hay acceso | Integrante autorizado |
+| GET | `/access/:category` | Comprobar si hay acceso | La propia persona o un integrante autorizado |
+| GET | `/contacts` | Ver quiénes pueden recibir el SOS | La propia persona |
+
+Los contactos del SOS son los integrantes autorizados en la categoría `ALERTS`.
 
 ### Tratamientos
 
@@ -161,20 +186,24 @@ Ruta base: `/groups/:groupId/people/:personId/treatments`
 | GET | `/` | Ver tratamientos | La propia persona o un integrante autorizado |
 | POST | `/` | Crear | La propia persona o un cuidador autorizado |
 | PATCH | `/:treatmentId` | Editar | La propia persona o un cuidador autorizado |
-| DELETE | `/:treatmentId` | Eliminar | La propia persona o un cuidador autorizado |
+| DELETE | `/:treatmentId` | Finalizar | La propia persona o un cuidador autorizado |
+
+Al finalizar un tratamiento o cambiar sus horarios se borran solo las tomas futuras pendientes. Las anteriores quedan en el historial.
 
 ### Tomas de medicación
 
-Se generan a partir de los horarios de cada tratamiento. Cada persona ve y confirma solo las suyas.
+Se generan a partir de los días y horarios de cada tratamiento. Cada persona ve y registra solo las suyas.
 
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/intakes/today` | Ver las tomas de hoy |
 | PATCH | `/intakes/:id/confirm` | Confirmar una toma |
+| PATCH | `/intakes/:id/postpone` | Posponer 15, 30 o 60 minutos |
+| PATCH | `/intakes/:id/skip` | Omitir una toma |
 
-### Agenda
+Una toma sin registrar pasa a vencida después de 30 minutos y se avisa a los contactos autorizados.
 
-Cada usuario gestiona su propia agenda.
+### Agenda propia
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -183,6 +212,52 @@ Cada usuario gestiona su propia agenda.
 | GET | `/agenda/upcoming` | Ver los próximos 7 días |
 | PUT | `/agenda/occurrence/:id` | Modificar o cancelar una repetición |
 | PATCH | `/agenda/:id/complete` | Marcar como hecha una actividad de hoy |
+
+### Agenda compartida
+
+Ruta base: `/groups/:groupId/people/:personId/activities`. Acceden la propia persona y los integrantes autorizados en `AGENDA`.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/` | Ver las actividades |
+| POST | `/` | Crear una actividad |
+| PATCH | `/:activityId` | Editar una actividad |
+| PATCH | `/:activityId/occurrence` | Modificar o cancelar un solo día |
+| PATCH | `/:activityId/cancel` | Cancelar una actividad |
+
+### Seguimiento
+
+Ruta base: `/groups/:groupId/people/:personId`
+
+| Método | Ruta | Descripción | Acceso |
+|---|---|---|---|
+| GET | `/tracking?from=&to=` | Ver tomas y actividades entre dos fechas | La propia persona o un integrante autorizado |
+| GET | `/observations` | Ver observaciones | La propia persona o un integrante autorizado |
+| POST | `/observations` | Escribir una observación de hasta 1000 caracteres | Familiar o cuidador autorizado |
+
+Las fechas usan el formato `AAAA-MM-DD` y el rango máximo es de 3 meses. Además del permiso `TRACKING`, para ver las tomas hace falta `MEDICATION` y para ver las actividades, `AGENDA`.
+
+### Alertas y SOS
+
+| Método | Ruta | Descripción | Acceso |
+|---|---|---|---|
+| POST | `/alerts/sos` | Pedir ayuda a los contactos elegidos | Adulto mayor |
+| GET | `/alerts` | Ver los pedidos enviados o recibidos | Usuario con sesión |
+| PATCH | `/alerts/:id/acknowledge` | Avisar que se está yendo | Contacto que recibió el pedido |
+| PATCH | `/alerts/:id/resolve` | Cerrar un pedido ya atendido | Contacto que recibió el pedido |
+
+### Notificaciones
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/notifications` | Ver las últimas 20 y cuántas faltan leer |
+| PATCH | `/notifications/read` | Marcar todas como leídas |
+| GET | `/push/public-key` | Obtener la clave pública de Web Push |
+| POST | `/push/subscribe` | Activar los avisos en un dispositivo |
+| POST | `/push/unsubscribe` | Desactivarlos |
+| POST | `/push/test` | Enviar un aviso de prueba |
+
+Las notificaciones se borran solas a los 30 días.
 
 ### Detección de estafas
 
@@ -201,30 +276,34 @@ Cada usuario gestiona su propia agenda.
 | 409 | El pedido choca con el estado actual |
 | 410 | La invitación ya se usó o venció |
 | 429 | Se hicieron demasiados intentos |
-| 502, 504 | El análisis de estafas falló o tardó demasiado |
-| 503 | La base de datos o el análisis no están disponibles |
+| 502, 504 | Un servicio externo falló o tardó demasiado |
+| 500 | Error inesperado del servidor |
+| 503 | La base de datos no está disponible o falta configurar el análisis, las fotos o las notificaciones |
 
 ## Seguridad y privacidad
 
 - De las contraseñas se guarda solo un hash de bcrypt.
 - El inicio de sesión permite 5 intentos fallidos cada 15 minutos por IP.
 - Los permisos se verifican en el servidor en cada petición.
+- Las notificaciones no incluyen datos de salud ni ubicación.
 - Antes de consultar a la IA se ocultan los correos, teléfonos, tarjetas, CBU y DNI que se detectan.
 - Del análisis de estafas se guarda solo el resultado, nunca el mensaje original.
 
 ## Estado del proyecto
 
-- [x] Registro, inicio de sesión y consulta del perfil
+- [x] Registro, inicio de sesión, perfil y foto
 - [x] Grupos, invitaciones, permisos e historial
 - [x] Tratamientos
 - [x] Detección de estafas
-- [x] Agenda propia y actividades completadas
-- [x] Horarios y confirmación de tomas
-- [ ] Edición del perfil
-- [ ] Agenda compartida con cuidadores
-- [ ] Seguimiento y observaciones
-- [ ] Alertas y SOS
-- [ ] Notificaciones Web Push
+- [x] Agenda propia y compartida, con actividades completadas
+- [x] Tomas: confirmar, posponer y omitir
+- [x] Seguimiento y observaciones
+- [x] Alertas y SOS
+- [x] Notificaciones Web Push
+- [x] Preferencias de accesibilidad
+- [ ] Recordatorios y control de tomas vencidas en Vercel
+- [ ] Aviso a la familia desde la detección de estafas
+- [ ] Pruebas automatizadas
 
 ## Equipo Null Pointer
 
