@@ -100,6 +100,14 @@ Cada pedido recorre las capas en este orden:
 La persona mayor autoriza a cada integrante por categoría: `AGENDA`, `MEDICATION`,
 `TRACKING`, `ALERTS` y `LOCATION`. Sin autorización, el servidor responde 403.
 
+## Seguridad y privacidad
+
+- Las contraseñas se guardan cifradas con bcrypt y la sesión vence en una hora.
+- El inicio de sesión se bloquea 15 minutos después de 5 intentos fallidos.
+- Antes de enviar un mensaje a Gemini se ocultan correos, teléfonos, DNI, CBU y tarjetas.
+- El mensaje analizado no se guarda: solo el nivel de riesgo, las señales y las
+  recomendaciones.
+
 ## Endpoints
 
 Todos necesitan el encabezado `Authorization: Bearer <token>`, salvo `/health`,
@@ -139,18 +147,20 @@ Las rutas empiezan con `/groups/:groupId/people/:personId`.
 | Método | Ruta | Descripción |
 | --- | --- | --- |
 | GET | `/access/:category` | Comprobar si se tiene acceso a una categoría |
-| GET | `/consents` | Ver las autorizaciones |
+| GET | `/consents` | Ver las autorizaciones (cada integrante ve solo las suyas) |
 | PUT | `/consents` | Dar o quitar una autorización (la propia persona mayor) |
 | GET | `/consents/history` | Ver los cambios (la propia persona mayor) |
 
 ### Agenda
 
+Cada persona ve y modifica solo su propia agenda.
+
 | Método | Ruta | Descripción |
 | --- | --- | --- |
 | POST | `/agenda` | Crear una actividad, única o repetida |
 | GET | `/agenda/day` | Ver las actividades de hoy |
-| GET | `/agenda/upcoming` | Ver las próximas actividades |
-| PUT | `/agenda/occurrence/:id` | Modificar un día de una actividad |
+| GET | `/agenda/upcoming` | Ver las actividades de los próximos 7 días |
+| PUT | `/agenda/occurrence/:id` | Modificar o cancelar un solo día de una actividad |
 | PATCH | `/agenda/:id/complete` | Marcar como hecha una actividad de hoy |
 
 ### Medicación
@@ -170,15 +180,14 @@ Las rutas empiezan con `/groups/:groupId/people/:personId`.
 | --- | --- | --- |
 | POST | `/scams/analyze` | Analizar un mensaje sospechoso (persona mayor) |
 
-El mensaje debe tener entre 10 y 1000 caracteres. No se guarda en la base: solo se
-guardan el nivel de riesgo, las señales y las recomendaciones.
+El mensaje debe tener entre 10 y 1000 caracteres.
 
 ## Respuestas de error
 
 | Código | Significado |
 | --- | --- |
 | 400 | Los datos enviados no son válidos |
-| 401 | Falta el token o venció |
+| 401 | Falta el token, venció o los datos de ingreso son incorrectos |
 | 403 | No se tiene permiso |
 | 404 | No se encontró lo pedido |
 | 409 | El pedido choca con el estado actual |
