@@ -57,7 +57,6 @@ const consentControllers = {
     }
   },
 
-  // Si el middleware authorize dejó pasar el pedido, el acceso está permitido
   check: (_req: Request, res: Response) => {
     res.status(200).json({ allowed: true });
   },

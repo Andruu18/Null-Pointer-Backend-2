@@ -10,8 +10,8 @@ enum CONSENT_CATEGORY {
 
 interface Consent {
   group: Types.ObjectId;
-  person: Types.ObjectId; // adulto mayor dueño de la información
-  member: Types.ObjectId; // integrante que recibe el permiso
+  person: Types.ObjectId; 
+  member: Types.ObjectId; 
   category: CONSENT_CATEGORY;
   granted: boolean;
   updatedAt?: Date;

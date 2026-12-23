@@ -12,14 +12,17 @@ const handleError = (res: Response, error: unknown, message: string) => {
   console.log(error);
   return res.status(500).json({ message });
 };
+
 const treatmentControllers = {
   create: async (req: Request, res: Response) => {
     try {
-      const { name, dose, instructions, startDate, endDate } = req.body;
+      const { name, dose, instructions, times, days, startDate, endDate } = req.body;
       const treatment = await treatmentUseCases.create(req.personId!, req.user!.id, {
         name,
         dose,
         instructions,
+        times,
+        days,
         startDate: new Date(startDate),
         endDate: toDate(endDate),
       });
@@ -38,12 +41,20 @@ const treatmentControllers = {
   },
   update: async (req: Request, res: Response) => {
     try {
-      const { name, dose, instructions, startDate, endDate } = req.body;
+      const { name, dose, instructions, times, days, startDate, endDate } = req.body;
       const treatment = await treatmentUseCases.update(
         String(req.params.treatmentId),
         req.personId!,
         req.user!.id,
-        { name, dose, instructions, startDate: toDate(startDate), endDate: toDate(endDate) },
+        {
+          name,
+          dose,
+          instructions,
+          times,
+          days,
+          startDate: toDate(startDate),
+          endDate: toDate(endDate),
+        },
       );
       if (!treatment) {
         return res.status(404).json({ message: "Tratamiento no encontrado" });
