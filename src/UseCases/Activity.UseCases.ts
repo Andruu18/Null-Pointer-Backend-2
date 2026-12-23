@@ -34,6 +34,7 @@ const getBetween = async (userId: string, from: Date, to: Date) => {
       const change = activity.exceptions.find((e) => e.originalDate.getTime() === time);
       const date = change?.date ?? new Date(time);
       if (change?.cancelled || date < from || date >= to) return [];
+      if (activity.cancelledAt && (step === 0 || date >= activity.cancelledAt)) return [];
       const completion = activity.completions.find(
         (c) => c.originalDate.getTime() === time,
       );
@@ -53,17 +54,58 @@ const getBetween = async (userId: string, from: Date, to: Date) => {
   return occurrences.sort((a, b) => a.date.getTime() - b.date.getTime());
 };
 
+type ActivityData = {
+  title: string;
+  date: Date;
+  description?: string;
+  place?: string;
+  notes?: string;
+  reminderMinutes?: number;
+  recurrence?: RECURRENCE;
+};
+
 const activityUseCases = {
-  create: async (
-    userId: string,
-    data: { title: string; date: Date; place?: string; recurrence?: RECURRENCE },
-  ) => {
+  create: async (userId: string, data: ActivityData, authorId: string = userId) => {
     return await activityServices.create({
       ...data,
       recurrence: data.recurrence ?? RECURRENCE.NONE,
       userId: new Types.ObjectId(userId),
       exceptions: [],
       completions: [],
+      createdBy: new Types.ObjectId(authorId),
+    });
+  },
+  list: async (userId: string) => {
+    const activities = await activityServices.listByPerson(userId);
+    return activities.map((activity) => {
+      const done =
+        activity.recurrence === RECURRENCE.NONE && activity.completions.length > 0;
+      const status = activity.cancelledAt
+        ? ACTIVITY_STATUS.CANCELLED
+        : done
+          ? ACTIVITY_STATUS.COMPLETED
+          : ACTIVITY_STATUS.PENDING;
+      return { ...activity.toObject(), status };
+    });
+  },
+  update: async (
+    userId: string,
+    id: string,
+    authorId: string,
+    data: Partial<ActivityData>,
+  ) => {
+    const changes = Object.fromEntries(
+      Object.entries(data).filter(([, value]) => value !== undefined),
+    );
+    return await activityServices.update(id, userId, {
+      ...changes,
+      updatedBy: new Types.ObjectId(authorId),
+    });
+  },
+  cancel: async (userId: string, id: string, authorId: string) => {
+    return await activityServices.update(id, userId, {
+      cancelledAt: new Date(),
+      updatedBy: new Types.ObjectId(authorId),
     });
   },
   updateOccurrence: async (
@@ -80,7 +122,6 @@ const activityUseCases = {
     return await activityServices.updateOccurrence(id, userId, change);
   },
   complete: async (userId: string, id: string, originalDate: Date) => {
-    // 1. Tiene que ser una actividad propia, de hoy y no cancelada
     const today = await activityUseCases.getDay(userId);
     const occurrence = today.find(
       (o) =>
@@ -88,8 +129,6 @@ const activityUseCases = {
         o.originalDate.getTime() === originalDate.getTime(),
     );
     if (!occurrence) throw new Error("ACTIVITY-NOT-FOUND");
-
-    // 2. Guardar quién y cuándo, una sola vez por día
     const completedAt = new Date();
     const updated = await activityServices.complete(id, userId, {
       originalDate,

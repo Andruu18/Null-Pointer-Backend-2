@@ -19,7 +19,6 @@ const activityServices = {
     activity.exceptions.push(change);
     return await activity.save();
   },
-  // Solo agrega si ese día no estaba completado; si ya estaba, devuelve null
   complete: async (id: string, userId: string, completion: ActivityCompletion) => {
     return await ActivityModel.findOneAndUpdate(
       {
@@ -29,6 +28,18 @@ const activityServices = {
       },
       { $push: { completions: completion } },
       { returnDocument: "after" },
+    );
+  },
+  listByPerson: async (userId: string) => {
+    return await ActivityModel.find({ userId })
+      .sort({ date: 1 })
+      .populate("createdBy updatedBy", "name lastname");
+  },
+  update: async (id: string, userId: string, changes: Partial<Activity>) => {
+    return await ActivityModel.findOneAndUpdate(
+      { _id: id, userId, cancelledAt: null },
+      { $set: changes },
+      { returnDocument: "after", runValidators: true },
     );
   },
   findByUser: async (userId: string, until: Date) => {
