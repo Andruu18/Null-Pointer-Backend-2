@@ -1,5 +1,5 @@
 import app from "./app";
-import { connectDB } from "./Config/connectDB"; // igual que tu archivo real
+import { connectDB } from "./Config/connectDB";
 
 const port = Number(process.env.PORT) || 3001;
 
