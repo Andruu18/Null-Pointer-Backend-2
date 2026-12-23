@@ -56,6 +56,31 @@ const activityControllers = {
       res.status(500).json({ message: "No se pudo modificar la actividad" });
     }
   },
+  complete: async (req: Request, res: Response) => {
+    try {
+      const activity = await activityUseCases.complete(
+        req.user!.id,
+        req.params.id as string,
+        new Date(req.body.originalDate),
+      );
+      res.status(200).json({ message: "Actividad completada", activity });
+    } catch (error) {
+      if (error instanceof Error) {
+        if (error.message === "ACTIVITY-NOT-FOUND") {
+          return res.status(404).json({
+            message: "Actividad no encontrada en tu día de hoy",
+          });
+        }
+        if (error.message === "ACTIVITY-ALREADY-COMPLETED") {
+          return res.status(409).json({
+            message: "Ya marcaste esta actividad como hecha",
+          });
+        }
+      }
+      console.log(error);
+      res.status(500).json({ message: "No se pudo completar la actividad" });
+    }
+  },
   getDay: async (req: Request, res: Response) => {
     try {
       const activities = await activityUseCases.getDay(req.user!.id);
