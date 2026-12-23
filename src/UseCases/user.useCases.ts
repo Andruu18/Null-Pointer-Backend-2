@@ -1,41 +1,71 @@
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import dotenv from "dotenv";
 import { isValidObjectId } from "mongoose";
-import { getProfile, updateProfile } from "../Services/user.service";
-import { UserUpdateInput } from "../Models/user.models";
+import { User } from "../Models/User.Model";
+import { userServices } from "../Services/User.Service";
+dotenv.config();
 
-const ALLOWED_FIELDS: (keyof UserUpdateInput)[] = ["name", "lastname", "email"];
-
-const assertValidId = (userId: string) => {
-  if (!userId || !isValidObjectId(userId)) {
-    throw new Error("INVALID_USER_ID");
-  }
-};
-
-export const getMe = async (userId: string) => {
-  assertValidId(userId);
-  return getProfile(userId);
-};
-
-export const updateMe = async (userId: string, data: UserUpdateInput) => {
-  assertValidId(userId);
-
-  const sanitized: UserUpdateInput = {};
-  for (const field of ALLOWED_FIELDS) {
-    if (data[field] !== undefined) {
-      const value = data[field];
-      if (typeof value !== "string" || value.trim() === "") {
-        throw new Error("INVALID_FIELD");
-      }
-      sanitized[field] = value.trim();
+const UserUseCases = {
+  create: async (user: User) => {
+    const email = user.email.toLowerCase();
+    const userExists = await userServices.findByEmail(email);
+    if (userExists) {
+      throw new Error("USER-ALREADY-EXISTS");
     }
-  }
+    const passwordHashed = await bcrypt.hash(user.password, 10);
+    await userServices.create({ ...user, email, password: passwordHashed });
+  },
 
-  if (Object.keys(sanitized).length === 0) {
-    throw new Error("EMPTY_UPDATE");
-  }
+  checkCredentials: async (
+    userCredentials: Pick<User, "email" | "password">,
+  ) => {
+    const userExists = await userServices.findByEmail(
+      userCredentials.email.toLowerCase(),
+    );
+    // Mismo error si no existe o si la clave es incorrecta
+    if (!userExists) {
+      throw new Error("INVALID-CREDENTIALS");
+    }
+    const checkPassword = await bcrypt.compare(
+      userCredentials.password,
+      userExists.password,
+    );
+    if (!checkPassword) {
+      throw new Error("INVALID-CREDENTIALS");
+    }
 
-  if (sanitized.email) {
-    sanitized.email = sanitized.email.toLowerCase();
-  }
+    const token = jwt.sign(
+      {
+        id: userExists._id,
+        name: userExists.name,
+        lastname: userExists.lastname,
+        email: userExists.email,
+        role: userExists.role,
+      },
+      process.env.JWT_KEY as string,
+      { expiresIn: "1h" },
+    );
 
-  return updateProfile(userId, sanitized);
+    return {
+      token,
+      user: {
+        _id: userExists._id,
+        name: userExists.name,
+        lastname: userExists.lastname,
+        email: userExists.email,
+        phone: userExists.phone,
+        role: userExists.role,
+      },
+    };
+  },
+
+  getProfile: async (id: string) => {
+    if (!isValidObjectId(id)) throw new Error("USER-NOT-FOUND");
+    const user = await userServices.findById(id);
+    if (!user) throw new Error("USER-NOT-FOUND");
+    return user;
+  },
 };
+
+export { UserUseCases };
