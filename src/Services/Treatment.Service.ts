@@ -20,6 +20,12 @@ const treatmentServices = {
   remove: async (id: string, person: string) => {
     return await TreatmentModel.findOneAndDelete({ _id: id, person });
   },
+  listActive: async (today: Date) => {
+    return await TreatmentModel.find({
+      startDate: { $lte: today },
+      $or: [{ endDate: null }, { endDate: { $gte: today } }],
+    });
+  },
 };
 
 export { treatmentServices };

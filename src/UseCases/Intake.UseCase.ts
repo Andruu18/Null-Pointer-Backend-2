@@ -3,9 +3,15 @@ import { treatmentServices } from "../Services/Treatment.Service";
 
 const ARG_OFFSET = 3 * 60 * 60 * 1000;
 
+const getTodayKey = () =>
+  new Date(Date.now() - ARG_OFFSET).toISOString().slice(0, 10);
+
+const toScheduledAt = (dayKey: string, time: string) =>
+  new Date(`${dayKey}T${time}:00-03:00`);
+
 const intakeUseCases = {
   listToday: async (personId: string) => {
-    const todayKey = new Date(Date.now() - ARG_OFFSET).toISOString().slice(0, 10);
+    const todayKey = getTodayKey();
     const today = new Date(todayKey);
     const treatments = await treatmentServices.listByPerson(personId);
     const active = treatments.filter(
@@ -15,7 +21,7 @@ const intakeUseCases = {
     const intakes = await Promise.all(
       active.flatMap((t) =>
         t.times.map(async (time) => {
-          const scheduledAt = new Date(`${todayKey}T${time}:00-03:00`);
+          const scheduledAt = toScheduledAt(todayKey, time);
           const intake = await intakeServices.findOrCreate(t._id, t.person, scheduledAt);
           return {
             _id: intake!._id,
@@ -33,6 +39,19 @@ const intakeUseCases = {
   },
   confirm: async (id: string, personId: string) => {
     return await intakeServices.confirm(id, personId);
+  },
+  processOverdue: async () => {
+    const todayKey = getTodayKey();
+    const treatments = await treatmentServices.listActive(new Date(todayKey));
+    for (const t of treatments) {
+      for (const time of t.times) {
+        const scheduledAt = toScheduledAt(todayKey, time);
+        if (scheduledAt < t._id.getTimestamp()) continue;
+        await intakeServices.findOrCreate(t._id, t.person, scheduledAt);
+      }
+    }
+    const margin = Number(process.env.OVERDUE_MARGIN_MINUTES) || 30;
+    await intakeServices.markOverdue(new Date(Date.now() - margin * 60 * 1000));
   },
 };
 
