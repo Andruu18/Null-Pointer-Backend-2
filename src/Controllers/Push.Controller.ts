@@ -40,13 +40,13 @@ const pushControllers = {
     }
   },
 
-
+  // Envía una prueba solo a los dispositivos de quien la pide
   sendTest: async (req: Request, res: Response) => {
     try {
       const result = await pushUseCases.notifyUser(req.user!.id, {
         title: "Cerca",
         body: "Las notificaciones funcionan en este dispositivo.",
-        url: "/ajustes",
+        url: "/perfil",
       });
       if (result.sent === 0) {
         return res.status(502).json({ message: "No se pudo enviar la notificación de prueba" });

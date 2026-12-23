@@ -8,26 +8,23 @@ const preferencesControllers = {
       res.status(200).json({ preferences });
     } catch (error) {
       console.log(error);
-      res
-        .status(500)
-        .json({ message: "No se pudieron obtener tus preferencias" });
+      res.status(500).json({ message: "No se pudieron obtener tus preferencias" });
     }
   },
 
   save: async (req: Request, res: Response) => {
     try {
-      const { fontSize, highContrast, darkMode, dictation } = req.body;
+      const { fontSize, highContrast, darkMode, readAloud } = req.body;
       await preferencesUseCases.save(req.user!.id, {
         fontSize,
         highContrast,
         darkMode,
-        dictation,
+        readAloud,
       });
+      res.status(200).json({ message: "Preferencias guardadas" });
     } catch (error) {
       console.log(error);
-      res
-        .status(500)
-        .json({ message: "No se pudieron guardar tus preferencias" });
+      res.status(500).json({ message: "No se pudieron guardar tus preferencias" });
     }
   },
 };

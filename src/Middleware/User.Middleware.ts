@@ -1,8 +1,9 @@
 import { body } from "express-validator";
-import {rateLimit} from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { USER_ROLE } from "../Models/User.Model";
 
-const validateRegisterBody = [
+
+const validateProfileBody = [
   body("name").trim().notEmpty().withMessage("El campo nombre es obligatorio"),
   body("lastname")
     .trim()
@@ -22,6 +23,10 @@ const validateRegisterBody = [
     .bail()
     .matches(/^[0-9+\-\s()]{6,20}$/)
     .withMessage("El teléfono no es válido"),
+];
+
+const validateRegisterBody = [
+  ...validateProfileBody,
   body("password")
     .notEmpty()
     .withMessage("El campo contraseña es obligatorio")
@@ -36,6 +41,17 @@ const validateRegisterBody = [
     .withMessage("El rol no es válido"),
 ];
 
+
+const validateAvatarBody = [
+  body("avatar", "La foto no es válida")
+    .isString()
+    .bail()
+    .isLength({ max: 80_000 })
+    .withMessage("La foto es demasiado grande")
+    .bail()
+    .matches(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/),
+];
+
 const validateLoginBody = [
   body("email")
     .trim()
@@ -47,7 +63,7 @@ const validateLoginBody = [
   body("password").notEmpty().withMessage("El campo contraseña es obligatorio"),
 ];
 
-// Límite de intentos: 5 fallidos cada 15 minutos por IP
+
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -57,4 +73,10 @@ const loginLimiter = rateLimit({
   message: { message: "Demasiados intentos. Probá de nuevo en 15 minutos." },
 });
 
-export { validateRegisterBody, validateLoginBody, loginLimiter };
+export {
+  validateAvatarBody,
+  validateProfileBody,
+  validateRegisterBody,
+  validateLoginBody,
+  loginLimiter,
+};

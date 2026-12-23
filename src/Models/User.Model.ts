@@ -13,6 +13,7 @@ interface User {
   phone: string;
   password: string;
   role: USER_ROLE;
+  avatar?: string;
 }
 
 const userSchema = new Schema<User>(
@@ -33,6 +34,7 @@ const userSchema = new Schema<User>(
       enum: Object.values(USER_ROLE),
       required: true,
     },
+    avatar: { type: String },
   },
   { timestamps: true },
 );
