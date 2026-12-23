@@ -1,5 +1,7 @@
 import { Types } from "mongoose";
+import { intakeServices } from "../Services/Intake.Service";
 import { treatmentServices } from "../Services/Treatment.Service";
+import { scheduleChanged } from "../Utils/schedule";
 
 type TreatmentData = {
   name: string;
@@ -43,13 +45,19 @@ const treatmentUseCases = {
       Object.entries(data).filter(([, value]) => value !== undefined),
     );
 
-    return await treatmentServices.update(id, personId, {
+    const changed = scheduleChanged(current, data);
+    const updated = await treatmentServices.update(id, personId, {
       ...changes,
+      ...(changed && { scheduleChangedAt: new Date() }),
       updatedBy: new Types.ObjectId(actorId),
     });
+    if (changed) await intakeServices.removeFuturePending(id);
+    return updated;
   },
   remove: async (id: string, personId: string) => {
-    return await treatmentServices.remove(id, personId);
+    const finished = await treatmentServices.finish(id, personId);
+    if (finished) await intakeServices.removeFuturePending(id);
+    return finished;
   },
 };
 

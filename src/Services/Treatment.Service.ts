@@ -17,11 +17,16 @@ const treatmentServices = {
       { returnDocument: "after", runValidators: true },
     );
   },
-  remove: async (id: string, person: string) => {
-    return await TreatmentModel.findOneAndDelete({ _id: id, person });
+  finish: async (id: string, person: string) => {
+    return await TreatmentModel.findOneAndUpdate(
+      { _id: id, person, finishedAt: null },
+      { $set: { finishedAt: new Date() } },
+      { returnDocument: "after" },
+    );
   },
   listActive: async (today: Date) => {
     return await TreatmentModel.find({
+      finishedAt: null,
       startDate: { $lte: today },
       $or: [{ endDate: null }, { endDate: { $gte: today } }],
     });
