@@ -45,6 +45,14 @@ const intakeServices = {
       { $set: { status: INTAKE_STATUS.OVERDUE } },
     );
   },
+    listByRange: async (person: string, from: Date, to: Date) => {
+    return await IntakeModel.find({
+      person,
+      scheduledAt: { $gte: from, $lte: to },
+    })
+      .populate("treatment")
+      .sort({ scheduledAt: 1 });
+  },
 };
 
 export { intakeServices };
