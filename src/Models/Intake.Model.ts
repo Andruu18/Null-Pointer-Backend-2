@@ -4,6 +4,7 @@ enum INTAKE_STATUS {
   PENDING = "PENDING",
   CONFIRMED = "CONFIRMED",
   OVERDUE = "OVERDUE",
+  SKIPPED = "SKIPPED",
 }
 
 interface Intake {
@@ -14,6 +15,9 @@ interface Intake {
   confirmedAt?: Date;
   confirmedBy?: Types.ObjectId;
   alertedAt?: Date;
+  snoozedUntil?: Date;
+  skippedAt?: Date;
+  skippedBy?: Types.ObjectId;
 }
 
 const intakeSchema = new Schema<Intake>(
@@ -29,6 +33,9 @@ const intakeSchema = new Schema<Intake>(
     confirmedAt: { type: Date },
     confirmedBy: { type: Schema.Types.ObjectId, ref: "User" },
     alertedAt: { type: Date },
+    snoozedUntil: { type: Date },
+    skippedAt: { type: Date },
+    skippedBy: { type: Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true },
 );

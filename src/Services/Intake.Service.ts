@@ -26,6 +26,33 @@ const intakeServices = {
       { returnDocument: "after" },
     );
   },
+  findOpen: async (id: string, person: string) => {
+    return await IntakeModel.findOne({
+      _id: id,
+      person,
+      status: { $in: [INTAKE_STATUS.PENDING, INTAKE_STATUS.OVERDUE] },
+    });
+  },
+  postpone: async (id: string, person: string, until: Date) => {
+    return await IntakeModel.findOneAndUpdate(
+      { _id: id, person, status: { $in: [INTAKE_STATUS.PENDING, INTAKE_STATUS.OVERDUE] } },
+      { $set: { status: INTAKE_STATUS.PENDING, snoozedUntil: until }, $unset: { alertedAt: 1 } },
+      { returnDocument: "after" },
+    );
+  },
+  skip: async (id: string, person: string) => {
+    return await IntakeModel.findOneAndUpdate(
+      { _id: id, person, status: { $in: [INTAKE_STATUS.PENDING, INTAKE_STATUS.OVERDUE] } },
+      {
+        $set: {
+          status: INTAKE_STATUS.SKIPPED,
+          skippedAt: new Date(),
+          skippedBy: new Types.ObjectId(person),
+        },
+      },
+      { returnDocument: "after" },
+    );
+  },
   listPendingAlerts: async (since: Date) => {
     return await IntakeModel.find({
       status: INTAKE_STATUS.OVERDUE,
@@ -41,7 +68,11 @@ const intakeServices = {
   },
   markOverdue: async (limit: Date) => {
     return await IntakeModel.updateMany(
-      { status: INTAKE_STATUS.PENDING, scheduledAt: { $lte: limit } },
+      {
+        status: INTAKE_STATUS.PENDING,
+        scheduledAt: { $lte: limit },
+        $or: [{ snoozedUntil: null }, { snoozedUntil: { $lte: limit } }],
+      },
       { $set: { status: INTAKE_STATUS.OVERDUE } },
     );
   },
