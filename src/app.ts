@@ -7,6 +7,7 @@ import { groupRouter } from "./Routes/Group.Route";
 import { invitationRouter } from "./Routes/Invitation.Route";
 import { activityRouter } from "./Routes/Activity.Route";
 import { treatmentRouter } from "./Routes/Treatment.Route";
+import { intakeRouter } from "./Routes/Intake.Route";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -49,5 +50,6 @@ app.use("/groups", groupRouter);
 app.use("/invitations", invitationRouter);
 app.use("/scams", scamRouter);
 app.use("/groups/:groupId/people/:personId/treatments", treatmentRouter);
+app.use("/intakes", intakeRouter);
 
 export default app;
