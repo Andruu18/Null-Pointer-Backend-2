@@ -6,7 +6,7 @@ export const getProfile = async (userId: string) => {
     throw new Error("USER_NOT_FOUND");
   }
   return user;
-};
+}; 
 
 export const updateProfile = async (userId: string, data: UserUpdateInput) => {
   const updateData: UserUpdateInput = {};
