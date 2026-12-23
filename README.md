@@ -102,7 +102,7 @@ La persona mayor autoriza a cada integrante por categoría: `AGENDA`, `MEDICATIO
 
 ## Seguridad y privacidad
 
-- Las contraseñas se guardan cifradas con bcrypt y la sesión vence en una hora.
+- De las contraseñas se guarda solo un hash de bcrypt, y la sesión vence en una hora.
 - El inicio de sesión se bloquea 15 minutos después de 5 intentos fallidos.
 - Antes de enviar un mensaje a Gemini se ocultan correos, teléfonos, DNI, CBU y tarjetas.
 - El mensaje analizado no se guarda: solo el nivel de riesgo, las señales y las
