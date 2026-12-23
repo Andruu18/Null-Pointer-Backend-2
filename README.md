@@ -3,6 +3,8 @@
 API de **Cerca**, una aplicación para acompañar a personas mayores junto a su
 familia y sus cuidadores. Cada persona mayor decide quién puede ver su información.
 
+La aplicación web está en [Null-Pointer-Frontends-2](https://github.com/Andruu18/Null-Pointer-Frontends-2).
+
 ## Tecnologías
 
 - Node.js, Express y TypeScript
@@ -13,11 +15,13 @@ familia y sus cuidadores. Cada persona mayor decide quién puede ver su informac
 
 ## Instalación
 
-Se necesita Node.js, pnpm y una base de datos en MongoDB Atlas.
+Se necesita Node.js 22.22 o superior, pnpm y una base de datos en MongoDB Atlas.
 
-1. Instalar las dependencias:
+1. Clonar el repositorio e instalar las dependencias:
 
    ```bash
+   git clone https://github.com/Andruu18/Null-Pointer-Backend-2.git
+   cd Null-Pointer-Backend-2
    pnpm install
    ```
 
@@ -25,6 +29,12 @@ Se necesita Node.js, pnpm y una base de datos en MongoDB Atlas.
 
    ```bash
    cp .env.example .env
+   ```
+
+   Para generar un `JWT_KEY` seguro:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
    ```
 
 3. En MongoDB Atlas, permitir la IP de la computadora en **Network Access**.
@@ -44,10 +54,10 @@ Se necesita Node.js, pnpm y una base de datos en MongoDB Atlas.
 | `MONGO_URL` | Sí | Conexión a MongoDB Atlas |
 | `JWT_KEY` | Sí | Firma de los tokens de sesión |
 | `GEMINI_API_KEY` | Para el análisis de estafas | Clave de Google AI Studio |
-| `GEMINI_MODEL` | No | Modelo de Gemini a usar |
+| `GEMINI_MODEL` | No | Modelo de Gemini. Se recomienda `gemini-3.5-flash-lite` |
 | `FRONTEND_URL` | En producción | URL del frontend permitida por CORS |
 | `PORT` | No | Puerto del servidor (3001 si no se indica) |
-| `SCAM_DAILY_LIMIT` | No | Análisis de estafas por persona por día (10 si no se indica) |
+| `SCAM_DAILY_LIMIT` | No | Análisis de estafas por persona cada 24 horas (10 si no se indica) |
 
 ## Comandos
 
@@ -56,6 +66,15 @@ Se necesita Node.js, pnpm y una base de datos en MongoDB Atlas.
 | `pnpm dev` | Levanta el servidor y lo reinicia con cada cambio |
 | `pnpm build` | Compila TypeScript en la carpeta `dist` |
 | `pnpm start` | Ejecuta la versión compilada |
+
+## Publicación en Vercel
+
+`src/server.ts` exporta la aplicación para que Vercel la ejecute.
+
+1. Importar el repositorio en Vercel.
+2. Cargar las variables de entorno, con `FRONTEND_URL` apuntando al frontend publicado.
+3. En MongoDB Atlas, permitir las conexiones desde Vercel en **Network Access**.
+4. Comprobar que `/health` responda `{"status":"ok"}` en la URL publicada.
 
 ## Organización del código
 
